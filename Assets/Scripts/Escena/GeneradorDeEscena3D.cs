@@ -252,6 +252,16 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		}
 
 		GameObject go = Instantiate(prefab);
+
+		go.transform.position = activity.position.ToVector3();
+
+		go.transform.localScale = new Vector3(activity.scale, activity.scale, activity.scale);
+
+		go.transform.rotation = activity.Rotation;
+		// IMPORTANTE
+		go.tag = "Activity";
+
+
 		if (activity is TestActivityData testData)
 		{
 			TestActivity testScript = go.GetComponent<TestActivity>();
@@ -275,9 +285,37 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			}
 		}
 		// RESTO DE CASOS
-		else if (false)
+		else if (activity is PedestalActivityData pedestalData)
 		{
-			
+
+			PedestalActivity pedestalScript = go.GetComponent<PedestalActivity>();
+			if(pedestalScript != null && pedestalData.objectiveGo != null)
+			{
+				// Buscar de todos los objetos, alguno con el nombre dado
+				GameObject[] objetos = FindObjectsByType<GameObject>(FindObjectsInactive.Exclude);
+
+				// Codigo de rellenar pedestal script
+				for(int i = 0; i < objetos.Length; i++)
+				{
+					// Esta es la conversion de un string a un GameObject de la lista de GameObjects
+					if (objetos[i].name.Replace("(Clone)", "").Trim().Equals(pedestalData.objectiveGo))
+					{
+						pedestalScript.setObjectiveGo(objetos[i]);
+						
+						// Creacion del shadow Go
+						GameObject shadowGo = Instantiate(objetos[i]);
+						pedestalScript.setShadowGo(shadowGo);
+
+						break;
+					}
+				}
+
+
+			}
+			else
+			{
+				Debug.LogWarning("Error, no se encontro un pedestal u objeto valido para la actividad Pedestal");
+			}
 		}
 
 		else
@@ -286,14 +324,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			return;
 		}
 
-		go.transform.position = activity.position.ToVector3();
 
-		go.transform.localScale = new Vector3(activity.scale, activity.scale, activity.scale);
-
-		go.transform.rotation = activity.Rotation;
-
-		// IMPORTANTE
-		go.tag = "Activity";
 	}
 
     public static void SaveScene()///
@@ -303,6 +334,8 @@ public class GeneradorDeEscena3D : MonoBehaviour
 
 		foreach (GameObject obj in todos)
 		{
+			if (obj.name.Contains("Shadow")) continue;   // la sombra de PedestalActivity no se guarda
+
 			if (obj.name.Contains("Clone") && !obj.tag.Equals("Activity"))
 			{
 				Objeto3D aux = Transform2Objeto3D(obj);
@@ -364,6 +397,16 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				return data;
 			}
 
+			PedestalActivity pedestalActivity = obj.GetComponentInChildren<PedestalActivity>();
+			if (pedestalActivity != null)
+			{
+				PedestalActivityData data = new PedestalActivityData();
+				RellenarObjeto3D(obj, data);
+				data.type = PedestalActivityData.TYPE;
+				data.objectiveGo = pedestalActivity.getObjectiveGo().name;
+				return data;
+			}
+
 			// else if (obj.GetComponentInChildren<OtraActividad>() ...)
 
 			// Error no es una actividad definida
@@ -383,7 +426,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 
     public static void CleanScene()
 	{
-		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Include);
 		foreach (GameObject obj in todos)
 		{
 			if (obj.name.Contains("Clone"))

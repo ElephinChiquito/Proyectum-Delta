@@ -1,0 +1,47 @@
+using UnityEngine;
+
+public class PedestalActivity : MonoBehaviour
+{
+	[SerializeField] GameObject objectiveGo;
+	[SerializeField] Transform snapPoint;
+	[SerializeField] GameObject shadowGo;
+	[SerializeField] private Material shadowMaterial;   // material transparente, asignado en el prefab
+
+
+	void Awake()
+	{
+		
+	}
+
+	public void setObjectiveGo(GameObject set){ objectiveGo = set; }
+	public GameObject getObjectiveGo(){ return objectiveGo; }
+
+	public void setShadowGo(GameObject set)
+	{
+		shadowGo = set;
+
+		// Llevar sombra
+		shadowGo.name = set.name.Replace("(Clone)", "").Trim() + "_Shadow(Clone)";
+		
+		// Fuera físicas y scripts: es solo una imagen
+		foreach (var c in shadowGo.GetComponentsInChildren<Collider>()) Destroy(c);
+		foreach (var rb in shadowGo.GetComponentsInChildren<Rigidbody>()) Destroy(rb);
+		foreach (var m in shadowGo.GetComponentsInChildren<MonoBehaviour>()) Destroy(m);
+
+		// Material transparente en todas las mallas
+		foreach (var r in shadowGo.GetComponentsInChildren<Renderer>())
+		{
+			var mats = new Material[r.sharedMaterials.Length];
+			for (int i = 0; i < mats.Length; i++) mats[i] = shadowMaterial;
+			r.sharedMaterials = mats;
+		}
+
+		shadowGo.transform.SetPositionAndRotation(snapPoint.position, snapPoint.rotation); 
+		shadowGo.SetActive(false);
+	}
+	public GameObject getShadowGo(){ return shadowGo; }
+
+	
+
+
+}

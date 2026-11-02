@@ -12,6 +12,7 @@ public class Escena3D
 	[Serializable] class TipoActivity { public string type; }
 	[Serializable] class WrapTipo     { public TipoActivity activity; }
 	[Serializable] class WrapTest     { public TestActivityData activity; }
+	[Serializable] class WrapPedestal { public PedestalActivityData activity; }
 
 	public static Escena3D Cargar(string json)
 	{
@@ -28,6 +29,11 @@ public class Escena3D
 			case TestActivityData.TYPE:
 				TestActivityData aux = JsonUtility.FromJson<WrapTest>(json).activity; 
 				escena.activity = aux;
+				break;
+			
+			case PedestalActivityData.TYPE:
+				PedestalActivityData aux2 = JsonUtility.FromJson<WrapPedestal>(json).activity;
+				escena.activity = aux2;
 				break;
 			
 			default:

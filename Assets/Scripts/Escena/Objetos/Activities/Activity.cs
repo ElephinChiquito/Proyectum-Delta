@@ -39,17 +39,6 @@ public class TestActivityData : Activity
         this.questions = questions;
 	}
 
-
-    /// <summary>
-    /// Este es el codigo para cargar la actividad con Pregunta del quiz
-	/// Generico con string rotation
-    /// </summary>
-    /// <param name="type"></param>
-    /// <param name="position"></param>
-    /// <param name="scale"></param>
-    /// <param name="rotation"></param>
-    /// <param name="physics"></param>
-    /// <param name="questions"></param>
     public TestActivityData(Vector3Data position, float scale, string rotation, bool physics, Pregunta[] questions)
     :base(TYPE, position, scale, rotation, physics)
 	{
@@ -63,3 +52,32 @@ public class TestActivityData : Activity
         this.questions = questions;
 	}
 }
+
+[Serializable]
+public class PedestalActivityData : Activity
+{
+	public string objectiveGo;
+	public const string TYPE = "PedestalActivity";
+
+	public PedestalActivityData() : base() {type = TYPE;}
+
+	public PedestalActivityData(Vector3Data position, float scale, bool physics, string objectiveGo)
+    : base(TYPE, position, scale, physics)
+	{
+		this.objectiveGo = objectiveGo;
+	}
+
+    public PedestalActivityData(Vector3Data position, float scale, string rotation, bool physics, string objectiveGo)
+    :base(TYPE, position, scale, rotation, physics)
+	{
+		this.objectiveGo = objectiveGo;
+	}
+
+	// Generico con Quaternion rotation
+    public PedestalActivityData(Vector3Data position, float scale, Vector3Data rotation, bool physics, string objectiveGo)
+    :base(TYPE, position, scale, rotation, physics)
+	{
+		this.objectiveGo = objectiveGo;
+	}
+}
+
