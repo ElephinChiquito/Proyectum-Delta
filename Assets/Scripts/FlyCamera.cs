@@ -336,6 +336,9 @@ public class FlyCamera : MonoBehaviour
 		pitch -= lookSpeed * Input.GetAxis("Mouse Y");
 		pitch = Mathf.Clamp(pitch, -90f, 90f);
 		transform.eulerAngles = new Vector3(pitch, yaw, 0f);
+
+
+		// Codigo para agarrar
     }
 
 	public void DestroyWithZ()
