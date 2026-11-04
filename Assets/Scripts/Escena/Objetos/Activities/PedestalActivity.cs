@@ -39,9 +39,10 @@ public class PedestalActivity : MonoBehaviour
 		shadowGo.transform.SetPositionAndRotation(snapPoint.position, snapPoint.rotation); 
 		shadowGo.SetActive(false);
 	}
+	
 	public GameObject getShadowGo(){ return shadowGo; }
 
-	
+
 
 
 }

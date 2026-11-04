@@ -56,4 +56,6 @@ public class Escena3D
 		int fin = json.LastIndexOf('}');
 		return json.Substring(0, fin).TrimEnd() + ",\n\"activity\": " + actJson + "\n}";
 	}
+
+	public bool ActivityEmpty(){ return activity == null || string.IsNullOrEmpty(activity.type); }
 }

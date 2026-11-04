@@ -327,9 +327,9 @@ public class GeneradorDeEscena3D : MonoBehaviour
 
 	}
 
-    public static void SaveScene()///
+    public static void SaveScene()
 	{
-		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Exclude);
 		Escena3D copy = new Escena3D();
 
 		foreach (GameObject obj in todos)
