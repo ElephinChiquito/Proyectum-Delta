@@ -62,7 +62,7 @@ public class ForceJson : MonoBehaviour
 		}
 		else
 		{
-			Escena3D escena = JsonUtility.FromJson<Escena3D>(respuestaLimpia);
+			Escena3D escena = Escena3D.Cargar(respuestaLimpia);
 
 			foreach (Objeto3D objeto in escena.objects)
 			{
@@ -83,9 +83,7 @@ public class ForceJson : MonoBehaviour
 				}
 			}
 
-			// Arreglar que no funciona clippy actividad
-			Debug.Log("============================ " + escena.ActivityEmpty() + " " + (escena.activity == null) + "\n");
-			if (escena.activity != null) { Debug.Log(string.IsNullOrEmpty(escena.activity.type) + "\n"); }
+			
 			// Actividad del json no es objeto
 			if (!escena.ActivityEmpty())
 			{

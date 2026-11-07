@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class PedestalActivity : MonoBehaviour
@@ -8,13 +9,14 @@ public class PedestalActivity : MonoBehaviour
 	[SerializeField] private Material shadowMaterial;   // material transparente, asignado en el prefab
 
 
-	void Awake()
-	{
-		
-	}
+	
 
 	public void setObjectiveGo(GameObject set){ objectiveGo = set; }
-	public GameObject getObjectiveGo(){ return objectiveGo; }
+	public GameObject getObjectiveGo()
+	{
+		if(objectiveGo.IsUnityNull()){ return null; } 
+		return objectiveGo; 
+	}
 
 	public void setShadowGo(GameObject set)
 	{

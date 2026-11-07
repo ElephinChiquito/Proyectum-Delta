@@ -303,7 +303,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 						pedestalScript.setObjectiveGo(objetos[i]);
 						
 						// Creacion del shadow Go
-						GameObject shadowGo = Instantiate(objetos[i]);
+						GameObject shadowGo = Instantiate(objetos[i], go.transform);
 						pedestalScript.setShadowGo(shadowGo);
 
 						break;
@@ -403,7 +403,12 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				PedestalActivityData data = new PedestalActivityData();
 				RellenarObjeto3D(obj, data);
 				data.type = PedestalActivityData.TYPE;
-				data.objectiveGo = pedestalActivity.getObjectiveGo().name;
+
+				// Si el objectiveGo no existe porque se borro, debemos devolver null
+				GameObject objectiveGo = pedestalActivity.getObjectiveGo();
+				if(objectiveGo == null){ return null; }
+				
+				data.objectiveGo = objectiveGo.name;
 				return data;
 			}
 
