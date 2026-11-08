@@ -44,7 +44,24 @@ public class PedestalActivity : MonoBehaviour
 	
 	public GameObject getShadowGo(){ return shadowGo; }
 
+	public void TurnShadowGo(bool res){ shadowGo.SetActive(res); }
 
+	// Detectar si entra un objeto en el snapPoint
+	// Arreglar para que sea solo si estas en el modo demo.
+	void OnTriggerEnter(Collider other)
+	{
+		// Solo funcionara si estas en el modo demo no en free camera
+		if (VariablesLoader.Data.freeCamera)
+		{
+			return;
+		}
+		Debug.Log("Detected collider");
+		if (other.transform.root.name.Equals(objectiveGo.name))
+		{
+			Debug.Log("Se encontro el objectiveGo");
+			TurnShadowGo(true);
+		}
+	}
 
 
 }

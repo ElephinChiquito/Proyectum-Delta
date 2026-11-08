@@ -338,6 +338,7 @@ public class FlyCamera : MonoBehaviour
 
 
 		// Codigo para agarrar
+		
     }
 
 	public void DestroyWithZ()
@@ -387,6 +388,12 @@ public class FlyCamera : MonoBehaviour
 
 		// Caso Objeto3D
 		Objeto3D objeto3D = GeneradorDeEscena3D.Transform2Objeto3D(go);
+		if(objeto3D == null)
+		{
+			Debug.LogWarning("Ha habido un error con el objeto que se queria guardar en el saveZ y no se puede guardar, era null");
+			return;
+		}
+
 		historyZ.Push(objeto3D);
 	}
 

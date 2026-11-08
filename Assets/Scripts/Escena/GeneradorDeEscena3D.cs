@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
+using GLTFast.Schema;
 using UnityEngine;
 
 public class GeneradorDeEscena3D : MonoBehaviour
@@ -343,7 +345,15 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			}
 			if (obj.name.Contains("Clone") && obj.tag.Equals("Activity"))
 			{
-				copy.activity = (Activity)Transform2Objeto3D(obj);
+				Activity aux = (Activity)Transform2Objeto3D(obj);
+				if(aux == null)
+				{
+					Debug.LogWarning("Warning la actividad en cuestion es null al guardar la escena, esto puede pasar porque la actividad de pedestal no tenga el objectiveGo");
+				}
+				else
+				{
+					copy.activity = aux;
+				}
 			}
 		}
 
