@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Main Scene.unity
+    path: Assets/Scenes/Proyectum Delta.unity
     guid: 53fc406d19447c54e9a03f16478363de
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 606b06789c1f31a4aab35d31fbc1a9e3, type: 2}

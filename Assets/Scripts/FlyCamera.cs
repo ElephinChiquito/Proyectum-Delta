@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class FlyCamera : MonoBehaviour
@@ -28,6 +29,8 @@ public class FlyCamera : MonoBehaviour
 
 	private bool locked = true;
 
+	
+
 	//Voy a empezar a utilizar cosas distintas a Start, para poder no depender de unity en cuanto a el orden de ejecucion de los programas
 	public void StartFlyCamera()
 	{
@@ -51,6 +54,12 @@ public class FlyCamera : MonoBehaviour
 
 		CycleFreeCamera();
 		CycleFreeCamera();
+
+		// Poner modo Proyectum Phi si la escena es esa, habria que tratar
+		// para los distintos proyectos pues el inicio de manera distinta,
+		// Ahora de momento separare todo por dos bloques para Delta y Phi
+		// Todo lo principal estara en Delta y ya lo especifico de Phi ahi
+		// Pero habra varios como el update cambiados tambien
 	}
 	public void LockAllForCanvas()
 	{
@@ -143,102 +152,108 @@ public class FlyCamera : MonoBehaviour
 
 	void Update()
 	{
-		if(Input.GetKeyDown(KeyCode.F11)) {
-			if (Screen.fullScreen)
-			{
-				Screen.SetResolution(1280, 720, false);
-			}
-			else
-			{
-				// Usa la resolución nativa del monitor
-				int width = Display.main.systemWidth;
-				int height = Display.main.systemHeight;
-				Screen.SetResolution(width, height, FullScreenMode.ExclusiveFullScreen);
-			}
-		}
-		if (VariablesLoader.Data == null) return;
-
-		if (!VariablesLoader.Data.tutorialPlayed)
-		{
-			if (Input.GetKeyDown(KeyCode.M)) tutorialPopUp.EndTutorial();
-			else tutorialPopUp.ContinueTutorial();
-		}
-		if (Input.GetKeyDown(KeyCode.Escape))
-		{
-			UnlockAllForCanvas();
-			UnlockAllForClickMenu();
-		}
-
-		//ClickMenu key shortcuts
-		if (clickMenu.gameObject.activeInHierarchy)
-		{
-			//Movement
-			if (clickMenu.holdMovementMode)
-			{
-				if (Input.GetKey(KeyCode.D)) clickMenu.MoveX(clickMenu.movementSensibility);
-				if (Input.GetKey(KeyCode.A)) clickMenu.MoveX(-clickMenu.movementSensibility);
-				if (Input.GetKey(KeyCode.E)) clickMenu.MoveY(clickMenu.movementSensibility);
-				if (Input.GetKey(KeyCode.Q)) clickMenu.MoveY(-clickMenu.movementSensibility);
-				if (Input.GetKey(KeyCode.W)) clickMenu.MoveZ(clickMenu.movementSensibility);
-				if (Input.GetKey(KeyCode.S)) clickMenu.MoveZ(-clickMenu.movementSensibility);
-
-				//Scale
-				if (Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus)) clickMenu.Scale(0.15f);
-				if (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus)) clickMenu.Scale(-0.15f);
-
-				//Rotation
-				if (Input.GetKey(KeyCode.UpArrow)) clickMenu.RotateX(10);
-				if (Input.GetKey(KeyCode.DownArrow)) clickMenu.RotateX(-10);
-				if (Input.GetKey(KeyCode.RightArrow)) clickMenu.RotateY(-10);
-				if (Input.GetKey(KeyCode.LeftArrow)) clickMenu.RotateY(10);
-			}
-			else
-			{
-				if (Input.GetKeyDown(KeyCode.D)) clickMenu.MoveX(clickMenu.movementSensibility);
-				if (Input.GetKeyDown(KeyCode.A)) clickMenu.MoveX(-clickMenu.movementSensibility);
-				if (Input.GetKeyDown(KeyCode.E)) clickMenu.MoveY(clickMenu.movementSensibility);
-				if (Input.GetKeyDown(KeyCode.Q)) clickMenu.MoveY(-clickMenu.movementSensibility);
-				if (Input.GetKeyDown(KeyCode.W)) clickMenu.MoveZ(clickMenu.movementSensibility);
-				if (Input.GetKeyDown(KeyCode.S)) clickMenu.MoveZ(-clickMenu.movementSensibility);
-
-				//Scale
-				if (Input.GetKeyDown(KeyCode.Plus) || Input.GetKeyDown(KeyCode.KeypadPlus)) clickMenu.Scale(0.15f);
-				if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) clickMenu.Scale(-0.15f);
-
-				//Rotation
-				if (Input.GetKeyDown(KeyCode.UpArrow)) clickMenu.RotateX(10);
-				if (Input.GetKeyDown(KeyCode.DownArrow)) clickMenu.RotateX(-10);
-				if (Input.GetKeyDown(KeyCode.RightArrow)) clickMenu.RotateY(-10);
-				if (Input.GetKeyDown(KeyCode.LeftArrow)) clickMenu.RotateY(10);
-			}
-
-
-			//Additional
-			if (Input.GetKeyDown(KeyCode.Z)) clickMenu.Delete();
-		}
-		if (locked) return;
-
-
-		if (Input.GetKeyDown(KeyCode.Space)) LockAllForCanvas();
-		if (Input.GetMouseButtonDown(0)) CheckInteractionWithMouseLeft();
-
-		if ((Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.Z)) UndoZ();
-		else if (Input.GetKeyDown(KeyCode.Z)) DestroyWithZ();
-
-
+		// Modo editor proyectum delta
 		if (VariablesLoader.Data.freeCamera)
 		{
+			if(Input.GetKeyDown(KeyCode.F11)) {
+				if (Screen.fullScreen)
+				{
+					Screen.SetResolution(1280, 720, false);
+				}
+				else
+				{
+					// Usa la resolución nativa del monitor
+					int width = Display.main.systemWidth;
+					int height = Display.main.systemHeight;
+					Screen.SetResolution(width, height, FullScreenMode.ExclusiveFullScreen);
+				}
+			}
+			if (VariablesLoader.Data == null) return;
+
+			if (!VariablesLoader.Data.tutorialPlayed)
+			{
+				if (Input.GetKeyDown(KeyCode.M)) tutorialPopUp.EndTutorial();
+				else tutorialPopUp.ContinueTutorial();
+			}
+			if (Input.GetKeyDown(KeyCode.Escape))
+			{
+				UnlockAllForCanvas();
+				UnlockAllForClickMenu();
+			}
+
+			//ClickMenu key shortcuts
+			if (clickMenu.gameObject.activeInHierarchy)
+			{
+				//Movement
+				if (clickMenu.holdMovementMode)
+				{
+					if (Input.GetKey(KeyCode.D)) clickMenu.MoveX(clickMenu.movementSensibility);
+					if (Input.GetKey(KeyCode.A)) clickMenu.MoveX(-clickMenu.movementSensibility);
+					if (Input.GetKey(KeyCode.E)) clickMenu.MoveY(clickMenu.movementSensibility);
+					if (Input.GetKey(KeyCode.Q)) clickMenu.MoveY(-clickMenu.movementSensibility);
+					if (Input.GetKey(KeyCode.W)) clickMenu.MoveZ(clickMenu.movementSensibility);
+					if (Input.GetKey(KeyCode.S)) clickMenu.MoveZ(-clickMenu.movementSensibility);
+
+					//Scale
+					if (Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus)) clickMenu.Scale(0.15f);
+					if (Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus)) clickMenu.Scale(-0.15f);
+
+					//Rotation
+					if (Input.GetKey(KeyCode.UpArrow)) clickMenu.RotateX(10);
+					if (Input.GetKey(KeyCode.DownArrow)) clickMenu.RotateX(-10);
+					if (Input.GetKey(KeyCode.RightArrow)) clickMenu.RotateY(-10);
+					if (Input.GetKey(KeyCode.LeftArrow)) clickMenu.RotateY(10);
+				}
+				else
+				{
+					if (Input.GetKeyDown(KeyCode.D)) clickMenu.MoveX(clickMenu.movementSensibility);
+					if (Input.GetKeyDown(KeyCode.A)) clickMenu.MoveX(-clickMenu.movementSensibility);
+					if (Input.GetKeyDown(KeyCode.E)) clickMenu.MoveY(clickMenu.movementSensibility);
+					if (Input.GetKeyDown(KeyCode.Q)) clickMenu.MoveY(-clickMenu.movementSensibility);
+					if (Input.GetKeyDown(KeyCode.W)) clickMenu.MoveZ(clickMenu.movementSensibility);
+					if (Input.GetKeyDown(KeyCode.S)) clickMenu.MoveZ(-clickMenu.movementSensibility);
+
+					//Scale
+					if (Input.GetKeyDown(KeyCode.Plus) || Input.GetKeyDown(KeyCode.KeypadPlus)) clickMenu.Scale(0.15f);
+					if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) clickMenu.Scale(-0.15f);
+
+					//Rotation
+					if (Input.GetKeyDown(KeyCode.UpArrow)) clickMenu.RotateX(10);
+					if (Input.GetKeyDown(KeyCode.DownArrow)) clickMenu.RotateX(-10);
+					if (Input.GetKeyDown(KeyCode.RightArrow)) clickMenu.RotateY(-10);
+					if (Input.GetKeyDown(KeyCode.LeftArrow)) clickMenu.RotateY(10);
+				}
+
+
+				//Additional
+				if (Input.GetKeyDown(KeyCode.Z)) clickMenu.Delete();
+			}
+			if (locked) return;
+
+
+			if (Input.GetKeyDown(KeyCode.Space)) LockAllForCanvas();
+			if (Input.GetMouseButtonDown(0)) CheckInteractionWithMouseLeft();
+
+			if ((Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.Z)) UndoZ();
+			else if (Input.GetKeyDown(KeyCode.Z)) DestroyWithZ();
+
 			FreeCameraCode();
+			
 		}
+		// Modo Alumno Proyectum Phi
 		else
 		{
-			// Movimiento con teclado sin E ni Q, y solo con movimiento en los ejes X / Z. 
-			// Que la altura está ya predefinida 1.824083f
+
+			if (Input.GetMouseButtonDown(0)) CheckInteractionWithMouseLeft();
+			if (Input.GetMouseButtonDown(1)) TryGrabObject();
+			if (Input.GetMouseButton(1)) MoveObject();
+			if (Input.GetMouseButtonUp(1)) ReleaseObject();
+
 			NotFreeCameraMode();
 		}
-
 	}
 
+	// Este codigo se deberia cambiar para cambiar de escena
 	public void CycleFreeCamera()
 	{
 		if (VariablesLoader.Data.freeCamera == true)
@@ -250,11 +265,15 @@ public class FlyCamera : MonoBehaviour
 			transform.position = pos;
 
 			playerController.enabled = true;
+
+			// Cambio de escena
+			SceneManager.LoadScene("Proyectum Phi");
 		}
         else
         {
 			VariablesLoader.Data.freeCamera = true;
 			playerController.enabled = false;
+			SceneManager.LoadScene("Proyectum Delta");
         }
 
 		VariablesLoader.Save();
@@ -336,9 +355,6 @@ public class FlyCamera : MonoBehaviour
 		pitch = Mathf.Clamp(pitch, -90f, 90f);
 		transform.eulerAngles = new Vector3(pitch, yaw, 0f);
 
-
-		// Codigo para agarrar
-		
     }
 
 	public void DestroyWithZ()
@@ -534,5 +550,62 @@ public class FlyCamera : MonoBehaviour
 		return false;
 	}
 
+
+	// ========================
+	// BLOQUE de Proyectum Phi
+	// ========================
+
+	// --- VARIABLES PARA EL SISTEMA DE AGARRE ---
+	private Rigidbody grabbedObject = null;
+	public float grabDistance = 3f;
+	public float grabStrength = 300f;
+	public float maxGrabDistance = 50f;
+	private Vector3 holdOffset;
+
+	private void TryGrabObject()
+	{
+		if (grabbedObject != null) return;
+
+		Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+		if (Physics.Raycast(ray, out RaycastHit hit, maxGrabDistance))
+		{
+			Rigidbody rb = hit.collider.attachedRigidbody;
+			PhysicsVariable[] pvArray = hit.collider.GetComponentsInParent<PhysicsVariable>();
+			PhysicsVariable pv = null;
+			if(pvArray != null && pvArray.Length > 0){ 
+				pv = pvArray[0];
+				Debug.Log("pv for grabbed object = " + pv.GetValue()); 
+			}
+			if(pv != null && !pv.GetValue()){ return; } // No están activadas las fisicas
+			if (rb != null && !rb.isKinematic)
+			{
+				grabbedObject = rb;
+
+				holdOffset = hit.point - rb.position;
+
+				grabbedObject.useGravity = false;
+				grabbedObject.linearDamping = 10f; // estabilidad
+			}
+		}
+	}
+
+	public void MoveObject()
+	{
+		if (grabbedObject == null) return;
+
+		Vector3 targetPos = cam.transform.position + cam.transform.forward * grabDistance - holdOffset;
+
+		Vector3 force = (targetPos - grabbedObject.position) * grabStrength;
+		grabbedObject.AddForce(force, ForceMode.Acceleration);
+	}
+
+	private void ReleaseObject()
+	{
+		if (grabbedObject == null) return;
+
+		grabbedObject.useGravity = true;		
+		grabbedObject.linearDamping = 0.05f;
+		grabbedObject = null;
+	}
 
 }
