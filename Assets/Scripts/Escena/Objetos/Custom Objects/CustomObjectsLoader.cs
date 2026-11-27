@@ -25,6 +25,10 @@ public class CustomObjectsLoader : MonoBehaviour
 
     public static System.Collections.IEnumerator LoadAllCustomObjectsCoroutine()
     {
+        prefabCache.Clear();
+        isLoadingComplete = false; 
+
+        
         DirectoryName = VariablesLoader.Data.folderPath;
 
         string ruta = DirectoryName;

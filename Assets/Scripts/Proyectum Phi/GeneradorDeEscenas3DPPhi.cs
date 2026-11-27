@@ -1,4 +1,4 @@
-///
+/* ///
 /// Todo este codigo es para copiarlo de la version anterior y tenerlo de
 /// referencia, intentare no usar ningun codigo de aqui
 /// 
@@ -256,3 +256,4 @@ public class GeneradorDeEscena3DPPhi : MonoBehaviour
         }
     }
 }
+ */

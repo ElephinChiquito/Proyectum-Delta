@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.IO;
@@ -180,9 +181,11 @@ public class GeneradorDeEscena3D : MonoBehaviour
 	public static void CrearObjeto(Objeto3D objeto)
 	{
 		GameObject go = null;
+		bool goIsMain = false; 
 
 		if (mainObjects.Contains(objeto.type.ToLower()))
 		{
+			goIsMain = true;
 			GameObject prefab = Resources.Load<GameObject>("Objetos3D/" + objeto.type.ToLower());
 
 			if (prefab == null)
@@ -233,6 +236,24 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		{
 			Debug.LogWarning("type de objeto no reconocido: " + objeto.type);
 			return;
+		}
+
+		// Modo alumno
+		if(VariablesLoader.Data.freeCamera == false && !goIsMain)
+		{
+			Rigidbody rb = go.GetComponentInChildren<Rigidbody>();
+			if(rb == null)
+			{
+				Debug.Log("Objeto a crear no tiene rigidbody, creandolo");
+				rb = go.AddComponent<Rigidbody>();
+			}
+
+			if (!objeto.physics)
+			{
+				rb.useGravity = false;
+				rb.isKinematic = false;
+				rb.constraints = RigidbodyConstraints.FreezeAll;
+			}			
 		}
 
 		go.transform.position = objeto.position.ToVector3();

@@ -52,14 +52,16 @@ public class FlyCamera : MonoBehaviour
 
 		historyZ = new Stack<Objeto3D>();
 
-		CycleFreeCamera();
-		CycleFreeCamera();
+		bool alumno = !VariablesLoader.Data.freeCamera;
 
-		// Poner modo Proyectum Phi si la escena es esa, habria que tratar
-		// para los distintos proyectos pues el inicio de manera distinta,
-		// Ahora de momento separare todo por dos bloques para Delta y Phi
-		// Todo lo principal estara en Delta y ya lo especifico de Phi ahi
-		// Pero habra varios como el update cambiados tambien
+		if (alumno)
+		{
+			Vector3 pos = transform.position;
+			pos.y = 1.824083f;
+			transform.position = pos;
+		}
+		playerController.enabled = alumno;
+
 	}
 	public void LockAllForCanvas()
 	{
@@ -248,6 +250,7 @@ public class FlyCamera : MonoBehaviour
 			if (Input.GetMouseButtonDown(1)) TryGrabObject();
 			if (Input.GetMouseButton(1)) MoveObject();
 			if (Input.GetMouseButtonUp(1)) ReleaseObject();
+			if (Input.GetKeyDown(KeyCode.M)) CycleFreeCamera();
 
 			NotFreeCameraMode();
 		}
@@ -256,6 +259,7 @@ public class FlyCamera : MonoBehaviour
 	// Este codigo se deberia cambiar para cambiar de escena
 	public void CycleFreeCamera()
 	{
+		// Cambio a Proy Phi
 		if (VariablesLoader.Data.freeCamera == true)
 		{
 			VariablesLoader.Data.freeCamera = false;
@@ -267,12 +271,17 @@ public class FlyCamera : MonoBehaviour
 			playerController.enabled = true;
 
 			// Cambio de escena
+			SaveScene();
 			SceneManager.LoadScene("Proyectum Phi");
 		}
+		// Cambio a Proy Delta
         else
         {
 			VariablesLoader.Data.freeCamera = true;
 			playerController.enabled = false;
+
+			// Cambio de escena
+			SaveScene();
 			SceneManager.LoadScene("Proyectum Delta");
         }
 
