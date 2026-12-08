@@ -1,48 +1,80 @@
-using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
-using GLTFast.Schema;
 using UnityEngine;
 
+/// <summary>
+/// Núcleo del proyecto. Hace dos trabajos:
+/// 1) LEER: convierte el JSON de una sala en objetos y actividad instanciados en la escena.
+/// 2) GUARDAR: recorre la escena, convierte cada GameObject generado en su clase de datos
+///    (Objeto3D o Activity) y escribe "escena X_Y.json" con las coordenadas de Map2D.
+/// <para/>
+/// Convenciones que usa (importante respetarlas):
+/// - Todo lo generado en tiempo de ejecución se reconoce por el sufijo "(Clone)" en el nombre.
+/// - Las actividades llevan el tag "Activity".
+/// - Los prefabs de Resources van en minúsculas.
+/// - Los JSON se guardan en Application.persistentDataPath.
+/// </summary>
 public class GeneradorDeEscena3D : MonoBehaviour
 {
+	#region Campos
+
+	// ---------- Listas de nombres disponibles (se rellenan en EsperarCargaYUsar) ----------
+
+	/// <summary>Nombres de los prefabs de Resources/Objetos3D.</summary>
 	public static string[] mainObjects;
+	/// <summary>Nombres de los prefabs de Resources/Actividades.</summary>
 	public static string[] mainActivities;
+	/// <summary>Nombres de los objetos personalizados cargados desde la carpeta externa.</summary>
 	public static string[] customObjects;
+	/// <summary>Prefabs personalizados (es la caché de CustomObjectsLoader).</summary>
 	public static List<GameObject> customList;
+
+	/// <summary>Prefabs de NPC.</summary>
+	// NOTA: este campo no se usa en este script. Si no lo usa nadie más, se puede borrar.
 	public GameObject[] npc;
+
 	[SerializeField] ObjectTimer objectTimer;
 
+	/// <summary>True cuando ya se ha cargado la sala inicial al arrancar.</summary>
 	public static bool escenaInicialCargada = false;
-	// Para evitar duplicados de escenas, no permitira crear la misma escena dos veces
+
+	// Ruta del último historial cargado: evita crear dos veces la misma escena (duplicados).
 	private string lastSceneCreated = "";
 
+	#endregion
 
+	#region Arranque
+
+	/// <summary>
+	/// Corrutina de arranque: espera a que CustomObjectsLoader termine, rellena las listas
+	/// de nombres disponibles y, si ya existe el fichero de la sala 0_0, la crea.
+	/// La lanza StartManager (LoadThenStartSystems).
+	/// </summary>
 	public System.Collections.IEnumerator EsperarCargaYUsar()
 	{
+		// Esperar a que terminen de cargarse los objetos de la carpeta externa
 		while (!CustomObjectsLoader.isLoadingComplete)
 			yield return null;
 
 		Debug.Log("Loading custom objects list on start for generador de escenas 3d");
-		// Cargar todos los GameObject (prefabs) de la carpeta Resources/Ojetos3D/
-		// Este prefab contiene las acrtividades prefabs porque son objetos3D
+
+		// Cargar todos los prefabs de Resources/Objetos3D
 		GameObject[] prefabs = Resources.LoadAll<GameObject>("Objetos3D");
-		// De esta manera podemos comprobar facilmente tanto objetos como actividades
+		// Prefabs de actividades (Resources/Actividades), para poder comprobarlas fácilmente
 		GameObject[] activityPrefabs = Resources.LoadAll<GameObject>("Actividades");
 
-		// Objetos3D de la carpeta externa
+		// Objetos de la carpeta externa
 		customList = CustomObjectsLoader.prefabCache;
 		GameObject[] customPrefabs = customList.ToArray();
 
-		// Arrays para los nombres de los objetos
+		// Guardar solo los nombres (es lo que se compara con el "type" del JSON)
 		mainObjects = prefabs.Select(p => p.name).ToArray();
 		mainActivities = activityPrefabs.Select(p => p.name).ToArray();
 		customObjects = customPrefabs.Select(p => p.name).ToArray();
 
-
-		// Cargar escena 0 0
+		// Cargar la sala inicial si existe su fichero
+		// NOTA: se comprueba Map2D.x/y pero se crea siempre (0, 0). Funciona porque Map2D arranca en 0,0.
 		if (File.Exists(Path.Combine(Application.persistentDataPath, "escena " + Map2D.x + "_" + Map2D.y + ".json")))
 		{
 			Debug.Log("VOY A GENERAR LA ESCENA 0_0");
@@ -52,14 +84,21 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		escenaInicialCargada = true;
 	}
 
-	// Utilizado en un boton
+	#endregion
+
+	#region Generar desde el historial de la IA
+
+	/// <summary>
+	/// Genera la sala a partir del historial de IA más reciente (historial_ia_*.json).
+	/// Se llama desde un botón. Si no existe ningún historial, crea uno por defecto (tutorial).
+	/// </summary>
 	public void GenerarEscena()
 	{
 		// Buscar el fichero más reciente
 		string directorio = Application.persistentDataPath;
 		string[] archivos = Directory.GetFiles(directorio, "historial_ia_*.json");
 
-		// Crear default para el tutorial
+		// Si no hay ninguno, crear el de tutorial (un NPC y una TestActivity)
 		if (archivos.Length == 0)
 		{
 			Debug.LogWarning("No se encontraron ficheros de escena en: " + directorio);
@@ -97,24 +136,24 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		]
 	}
 }");
-			//Actualizar archivos para que añada el nuevo file
+			// Actualizar la lista para que incluya el fichero recién creado
 			archivos = Directory.GetFiles(directorio, "historial_ia_*.json");
 		}
 
-		// Ordenamos por fecha de creaci�n y tomamos el �ltimo
+		// Ordenar por fecha de creación y quedarse con el último
 		string ruta = archivos.OrderByDescending(File.GetCreationTime).First();
 
-		// No poder repetir
-		if(lastSceneCreated.Equals(ruta))
-        {
-            Debug.Log("Escena ya creada con anterioridad, se quieren evitar duplicados.");
+		// No permitir crear dos veces la misma escena
+		if (lastSceneCreated.Equals(ruta))
+		{
+			Debug.Log("Escena ya creada con anterioridad, se quieren evitar duplicados.");
 			return;
-        }
+		}
 		lastSceneCreated = ruta;
 
 		Debug.Log("Cargando fichero: " + ruta);
 
-		// Crear Escena3D
+		// Leer el JSON y convertirlo en Escena3D
 		string json = File.ReadAllText(ruta);
 		Escena3D escena = Escena3D.Cargar(json);
 		if (escena == null || (escena.objects == null && escena.activity == null))
@@ -123,8 +162,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			return;
 		}
 
-		// Crear escena
-		// Cargar objetos
+		// Crear los objetos (en la sala generada por la IA todos llevan físicas)
 		foreach (Objeto3D objeto in escena.objects)
 		{
 			objeto.physics = true;
@@ -132,8 +170,9 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			CrearObjeto(objeto);
 		}
 
-		// Cargar actividad unica y singular si la tiene
-		if(escena.activity != null && !string.IsNullOrEmpty(escena.activity.type))
+		// Crear la actividad única, si la hay.
+		// IMPORTANTE: va DESPUÉS de los objetos, porque PedestalActivity busca su objeto objetivo entre los ya creados.
+		if (escena.activity != null && !string.IsNullOrEmpty(escena.activity.type))
 		{
 			Activity actividad = escena.activity;
 			Debug.Log($"Creando actividad: {actividad.type} en {actividad.position} y con physics = {actividad.physics}");
@@ -141,12 +180,21 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			CrearActivity(actividad);
 		}
 
-		// Siempre guardar por si acaso se cierra el proyecto
+		// Guardar siempre por si se cierra el proyecto
 		SaveScene();
 		Debug.Log("Escena generada con " + escena.objects.Count + " objects.");
 		objectTimer.IniciarMostrado();
 	}
 
+	#endregion
+
+	#region Crear (leer JSON -> escena)
+
+	/// <summary>
+	/// Crea la sala de coordenadas (x, y) leyendo su fichero "escena x_y.json".
+	/// Se usa al arrancar y al viajar entre habitaciones (DoorBehaviour.Travel).
+	/// Debe existir el fichero (el que llama lo comprueba antes).
+	/// </summary>
 	public static void CrearEscena(int x, int y)
 	{
 		string ruta = Path.Combine(Application.persistentDataPath, "escena " + x + "_" + y + ".json");
@@ -161,12 +209,11 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			Debug.Log($"Creando objeto: {objeto.type} en {objeto.position}");
 			CrearObjeto(objeto);
 		}
-		if(escena.activity != null && !string.IsNullOrEmpty(escena.activity.type))
+		if (escena.activity != null && !string.IsNullOrEmpty(escena.activity.type))
 		{
-			// El codigo actual trata activities como objetos fisicos singulares, 
-			// que para las actividades que se me ocurren funciona perfectamente,
-			// desconfio de la escalabilidad, pero no es objetivo escalar a tanto
-			// las actividades... no? 
+			// El código actual trata las actividades como objetos físicos singulares,
+			// que para las actividades previstas funciona bien. La escalabilidad es dudosa
+			// (cada actividad nueva obliga a tocar CrearActivity y Transform2Objeto3D).
 			Activity objeto = escena.activity;
 			Debug.Log($"Creando actividad: {objeto.type} en {objeto.position} y con physics = {objeto.physics}");
 
@@ -177,12 +224,17 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		Debug.Log("Escena generada con " + escena.objects.Count + " objects.");
 	}
 
-
+	/// <summary>
+	/// Instancia un objeto en la escena a partir de sus datos.
+	/// El prefab sale de Resources/Objetos3D (objetos propios) o de la caché de objetos personalizados.
+	/// Después aplica posición, escala y rotación.
+	/// </summary>
 	public static void CrearObjeto(Objeto3D objeto)
 	{
 		GameObject go = null;
-		bool goIsMain = false; 
+		bool goIsMain = false;
 
+		// ---- Caso 1: objeto propio del juego (Resources/Objetos3D, nombres en minúsculas) ----
 		if (mainObjects.Contains(objeto.type.ToLower()))
 		{
 			goIsMain = true;
@@ -195,6 +247,8 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			}
 
 			go = Instantiate(prefab);
+
+			// El NPC además recibe su texto de diálogo
 			if (objeto.type.ToLower().Equals("npc"))
 			{
 				NpcDialog dialogoScript = go.GetComponent<NpcDialog>();
@@ -205,9 +259,12 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			}
 		}
 
-		//Aqui creo que se podria cambiar a minus objeto.type, habria que cambiar tamb la lista customObjects a minus.
+		// ---- Caso 2: objeto personalizado (carpeta externa) ----
+		// NOTA: aquí la comparación distingue mayúsculas; los objetos propios no.
+		// Se podría comparar con ToLower() si customObjects también se pasa a minúsculas.
 		else if (customObjects.Contains(objeto.type))
 		{
+			// Buscar el prefab por nombre en la caché
 			GameObject prefab = null;
 
 			foreach (GameObject customGO in customList)
@@ -226,46 +283,51 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			}
 
 			go = Instantiate(prefab);
-			go.SetActive(true);
+			go.SetActive(true);   // los prefabs de la caché están desactivados
 			go.AddComponent<PhysicsVariable>();
 			PhysicsVariable pv = go.GetComponent<PhysicsVariable>();
 			pv.SetValue(objeto.physics);
 		}
 
+		// ---- Caso 3: tipo desconocido ----
 		else
 		{
 			Debug.LogWarning("type de objeto no reconocido: " + objeto.type);
 			return;
 		}
 
-		// Modo alumno
-		if(VariablesLoader.Data.freeCamera == false && !goIsMain)
+		// ---- Modo alumno: los objetos personalizados necesitan Rigidbody para poder agarrarse ----
+		if (VariablesLoader.Data.freeCamera == false && !goIsMain)
 		{
 			Rigidbody rb = go.GetComponentInChildren<Rigidbody>();
-			if(rb == null)
+			if (rb == null)
 			{
 				Debug.Log("Objeto a crear no tiene rigidbody, creandolo");
 				rb = go.AddComponent<Rigidbody>();
 			}
 
+			// Sin físicas: el objeto queda congelado en su sitio
 			if (!objeto.physics)
 			{
 				rb.useGravity = false;
 				rb.isKinematic = false;
 				rb.constraints = RigidbodyConstraints.FreezeAll;
-			}			
+			}
 		}
 
+		// ---- Transform final ----
 		go.transform.position = objeto.position.ToVector3();
-
 		go.transform.localScale = new Vector3(objeto.scale, objeto.scale, objeto.scale);
-
 		go.transform.rotation = objeto.Rotation;
 	}
 
+	/// <summary>
+	/// Instancia la actividad desde Resources/Actividades y la configura según su tipo:
+	/// - TestActivityData: añade las preguntas al script TestActivity.
+	/// - PedestalActivityData: busca el objeto objetivo en la escena y crea su sombra.
+	/// </summary>
 	public static void CrearActivity(Activity activity)
 	{
-		// mainobjects must contain activity
 		GameObject prefab = Resources.Load<GameObject>("Actividades/" + activity.type.ToLower());
 
 		if (prefab == null)
@@ -277,21 +339,20 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		GameObject go = Instantiate(prefab);
 
 		go.transform.position = activity.position.ToVector3();
-
 		go.transform.localScale = new Vector3(activity.scale, activity.scale, activity.scale);
-
 		go.transform.rotation = activity.Rotation;
-		// IMPORTANTE
+
+		// IMPORTANTE: SaveScene usa este tag para distinguir actividades de objetos normales
 		go.tag = "Activity";
 
-
+		// ---- Actividad tipo test ----
 		if (activity is TestActivityData testData)
 		{
 			TestActivity testScript = go.GetComponent<TestActivity>();
 			if (testScript != null && testData.questions != null && testData.questions.Length != 0)
 			{
 				// Añadir todas las preguntas
-				foreach(Pregunta pregunta in testData.questions)
+				foreach (Pregunta pregunta in testData.questions)
 				{
 					string question = pregunta.question;
 					string[] options = pregunta.options;
@@ -299,7 +360,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 
 					testScript.AddNewQuestion(question, options, correctAnswer);
 
-					Debug.Log("Añadiendo pregunta question: "+question+"  |  correctAnswer: " + correctAnswer);
+					Debug.Log("Añadiendo pregunta question: " + question + "  |  correctAnswer: " + correctAnswer);
 				}
 			}
 			else
@@ -307,67 +368,75 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				Debug.LogWarning("error en la creacion de activity problema con el script");
 			}
 		}
-		// RESTO DE CASOS
+		// ---- Actividad del pedestal (resto de casos: añadir aquí las nuevas) ----
 		else if (activity is PedestalActivityData pedestalData)
 		{
-
 			PedestalActivity pedestalScript = go.GetComponent<PedestalActivity>();
-			if(pedestalScript != null && pedestalData.objectiveGo != null)
+			if (pedestalScript != null && pedestalData.objectiveGo != null)
 			{
-				// Buscar de todos los objetos, alguno con el nombre dado
+				// Buscar entre todos los objetos activos alguno con el nombre del objetivo
 				GameObject[] objetos = FindObjectsByType<GameObject>(FindObjectsInactive.Exclude);
 
-				// Codigo de rellenar pedestal script
-				for(int i = 0; i < objetos.Length; i++)
+				for (int i = 0; i < objetos.Length; i++)
 				{
-					// Esta es la conversion de un string a un GameObject de la lista de GameObjects
+					// Convierte el nombre (string del JSON) en el GameObject real de la escena
 					if (objetos[i].name.Replace("(Clone)", "").Trim().Equals(pedestalData.objectiveGo))
 					{
 						pedestalScript.setObjectiveGo(objetos[i]);
-						
-						// Creacion del shadow Go
+
+						// Crear la sombra (copia del objetivo, hija de la actividad)
 						GameObject shadowGo = Instantiate(objetos[i], go.transform);
 						pedestalScript.setShadowGo(shadowGo);
 
 						break;
 					}
 				}
-
-
 			}
 			else
 			{
 				Debug.LogWarning("Error, no se encontro un pedestal u objeto valido para la actividad Pedestal");
 			}
 		}
-
 		else
 		{
 			Debug.LogWarning("type de objeto no reconocido: " + activity.type);
 			return;
 		}
-
-
 	}
 
-    public static void SaveScene()
+	#endregion
+
+	#region Guardar (escena -> JSON)
+
+	/// <summary>
+	/// Guarda la sala actual en "escena X_Y.json" (X, Y vienen de Map2D).
+	/// Recorre todos los GameObject activos; los que tienen "Clone" en el nombre se convierten
+	/// en Objeto3D (o en Activity si llevan el tag "Activity").
+	/// </summary>
+	public static void SaveScene()
 	{
+		// NOTA: FindObjectsByType recorre TODA la escena. Es costoso y se llama a menudo
+		// (al cerrar el menú de click, al borrar...). Más adelante conviene mantener
+		// una lista de los objetos generados en vez de buscarlos cada vez.
 		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Exclude);
 		Escena3D copy = new Escena3D();
 
 		foreach (GameObject obj in todos)
 		{
-			if (obj.name.Contains("Shadow")) continue;   // la sombra de PedestalActivity no se guarda
+			// La sombra de PedestalActivity no se guarda
+			if (obj.name.Contains("Shadow")) continue;
 
+			// Objeto normal
 			if (obj.name.Contains("Clone") && !obj.tag.Equals("Activity"))
 			{
 				Objeto3D aux = Transform2Objeto3D(obj);
 				copy.objects.Add(aux);
 			}
+			// Actividad
 			if (obj.name.Contains("Clone") && obj.tag.Equals("Activity"))
 			{
 				Activity aux = (Activity)Transform2Objeto3D(obj);
-				if(aux == null)
+				if (aux == null)
 				{
 					Debug.LogWarning("Warning la actividad en cuestion es null al guardar la escena, esto puede pasar porque la actividad de pedestal no tenga el objectiveGo");
 				}
@@ -384,6 +453,10 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		Debug.Log("Escena guardada en: " + ruta + "En la habitacion: " + "escena " + Map2D.x + "_" + Map2D.y + ".json");
 	}
 
+	/// <summary>
+	/// Rellena los datos comunes (type, posición, escala, rotación, diálogo, físicas)
+	/// de un Objeto3D (o subclase) a partir de un GameObject de la escena.
+	/// </summary>
 	private static void RellenarObjeto3D(GameObject obj, Objeto3D destino)
 	{
 		destino.type = obj.name.Replace("(Clone)", "").Trim();
@@ -395,29 +468,37 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			obj.transform.position.z
 		);
 
+		// Solo se guarda la X: la escala es uniforme
 		destino.scale = obj.transform.localScale.x;
 
-		//aqui habia un problema al ser primero: la rotacion esta mal calculada pq los quaternion son entre -1 y 1
-		// segundo: si el objeto tiene fisicas se movera y rotara por tanto no sirve con comprobar cuatro casos especificos.
-
+		// Se guarda la rotación exacta (Quaternion). Antes se comprobaban 4 casos (north...)
+		// pero era incorrecto: un objeto con físicas se mueve y gira libremente.
 		destino.rotationExacta = obj.transform.rotation;
 
-
-
+		// NOTA: si el nombre contiene "npc" pero no tiene NpcDialog, GetComponent devuelve null
+		// y esta línea lanza NullReferenceException. Comprobar null o usar TryGetComponent.
 		if (obj.name.Contains("npc"))
 		{
 			destino.dialog = obj.GetComponent<NpcDialog>().textoDialogo;
 		}
 
+		// Si no tiene PhysicsVariable (objetos propios) se guarda como true
 		PhysicsVariable pv = obj.GetComponent<PhysicsVariable>();
 		if (pv != null) { destino.physics = pv.GetValue(); }
 		else { destino.physics = true; }
 	}
 
+	/// <summary>
+	/// Convierte un GameObject de la escena en su clase de datos:
+	/// - con tag "Activity": TestActivityData o PedestalActivityData (según el script que tenga);
+	/// - en otro caso: Objeto3D.
+	/// Devuelve null si la actividad no es reconocida o si el objeto objetivo del pedestal ya no existe.
+	/// </summary>
 	public static Objeto3D Transform2Objeto3D(GameObject obj)
 	{
 		if (obj.tag.Equals("Activity"))
 		{
+			// ---- Test ----
 			TestActivity test = obj.GetComponentInChildren<TestActivity>();
 			if (test != null)
 			{
@@ -428,6 +509,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				return data;
 			}
 
+			// ---- Pedestal ----
 			PedestalActivity pedestalActivity = obj.GetComponentInChildren<PedestalActivity>();
 			if (pedestalActivity != null)
 			{
@@ -435,32 +517,40 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				RellenarObjeto3D(obj, data);
 				data.type = PedestalActivityData.TYPE;
 
-				// Si el objectiveGo no existe porque se borro, debemos devolver null
+				// Si el objectiveGo ya no existe (se borró), no hay nada que guardar: devolver null
 				GameObject objectiveGo = pedestalActivity.getObjectiveGo();
-				if(objectiveGo == null){ return null; }
-				
+				if (objectiveGo == null) { return null; }
+
 				data.objectiveGo = objectiveGo.name;
 				return data;
 			}
 
-			// else if (obj.GetComponentInChildren<OtraActividad>() ...)
+			// Para añadir otra actividad: else if (obj.GetComponentInChildren<OtraActividad>() ...)
 
-			// Error no es una actividad definida
+			// Tiene tag Activity pero ningún script de actividad conocido
 			Debug.LogWarning("Actividad sin script reconocido: " + obj.name);
 			return null;
 		}
-		// Si no es una actividad sera un objeto3D
+		// Si no es una actividad, es un objeto3D normal
 		else
 		{
 			Objeto3D aux = new Objeto3D();
 			RellenarObjeto3D(obj, aux);
 			return aux;
 		}
-		
-		
 	}
 
-    public static void CleanScene()
+	#endregion
+
+	#region Limpieza
+
+	/// <summary>
+	/// Destruye todo lo generado en tiempo de ejecución (los GameObject con "Clone" en el nombre),
+	/// activos o no. Se usa antes de cambiar de habitación.
+	/// NOTA: borra cualquier objeto con "Clone" en el nombre, sea tuyo o no (por ejemplo, un clon de UI).
+	/// Si algún día falla algo raro al viajar de sala, empieza buscando por aquí.
+	/// </summary>
+	public static void CleanScene()
 	{
 		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Include);
 		foreach (GameObject obj in todos)
@@ -470,4 +560,5 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		}
 	}
 
+	#endregion
 }

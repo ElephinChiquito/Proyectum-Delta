@@ -47,6 +47,10 @@ public class VariablesLoader
 		{
 			string json = File.ReadAllText(filePath);
 			Data = JsonUtility.FromJson<PermanentData>(json);
+
+			// Para que siempre empiece en el modo editor
+			Data.freeCamera = true;
+			
 			Debug.Log("Archivo de variables permanentes cargado correctamente.");
 		}
 		else
