@@ -521,6 +521,10 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				GameObject objectiveGo = pedestalActivity.getObjectiveGo();
 				if (objectiveGo == null) { return null; }
 
+				// NOTA (posible bug): objectiveGo es el objeto de la escena, y su nombre lleva "(Clone)".
+				// Al recargar, CrearActivity compara contra el nombre SIN "(Clone)", así que tras guardar
+				// y volver a cargar la sala el objetivo no se encontraría. Habría que guardar el nombre limpio
+				// (como hace RellenarObjeto3D con type).
 				data.objectiveGo = objectiveGo.name;
 				return data;
 			}

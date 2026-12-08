@@ -1,26 +1,39 @@
 using System.Collections;
 using UnityEngine;
 
+/// <summary>
+/// Muestra un objeto (por ejemplo, un aviso en pantalla) durante unos segundos y lo vuelve a ocultar.
+/// Lo usan GeneradorDeEscena3D (al generar la escena) y ForceJson (al cargar un JSON válido).
+/// </summary>
 public class ObjectTimer : MonoBehaviour
 {
-    public GameObject objetoAMostrar; // Arrastra aquí el objeto desde la jerarquía
-    public float segundos = 3.0f;    // Tiempo que durará visible
+    /// <summary>Objeto que se muestra temporalmente (se arrastra desde la jerarquía).</summary>
+    public GameObject objetoAMostrar;
 
-    // Este método se asignará al evento OnClick del botón
+    /// <summary>Segundos que permanece visible.</summary>
+    public float segundos = 3.0f;
+
+    /// <summary>
+    /// Inicia la secuencia mostrar -> esperar -> ocultar. Se asigna al OnClick de un botón o se llama desde código.
+    /// </summary>
+    // NOTA: si se llama dos veces seguidas, las dos corrutinas se solapan y la primera oculta el objeto
+    // antes de tiempo. Se arregla guardando la corrutina y deteniéndola (StopCoroutine) antes de lanzar otra.
     public void IniciarMostrado()
     {
         StartCoroutine(MostrarYEsconder());
     }
 
+    // NOTA: WaitForSeconds depende de Time.timeScale; si algún día pausas el juego con timeScale = 0,
+    // este temporizador no avanzaría. WaitForSecondsRealtime no depende de él.
     IEnumerator MostrarYEsconder()
     {
-        // 1. Activamos el objeto
+        // 1. Activar el objeto
         objetoAMostrar.SetActive(true);
 
-        // 2. Esperamos la cantidad de segundos configurada
+        // 2. Esperar los segundos configurados
         yield return new WaitForSeconds(segundos);
 
-        // 3. Lo volvemos a desactivar
+        // 3. Volver a desactivarlo
         objetoAMostrar.SetActive(false);
     }
 }
