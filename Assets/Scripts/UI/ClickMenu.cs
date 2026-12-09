@@ -1,13 +1,20 @@
-using System;
-using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Menú que se abre al hacer clic en un objeto en modo editor. Permite moverlo, escalarlo, rotarlo,
+/// borrarlo y activar/desactivar sus físicas, con botones o con los atajos de FlyCamera.
+/// <para/>
+/// Modo RELATIVO: los ejes se adaptan al lado desde el que mira la cámara (región norte/este/sur/oeste),
+/// de forma que "W" siempre aleja el objeto de la cámara. Modo ABSOLUTO: ejes fijos del mundo.
+/// </summary>
 public class ClickMenu : MonoBehaviour
 {
+	#region Campos
+
+	// ---------- Referencias (Inspector) ----------
 	[SerializeField] FlyCamera flyCamera;
-	private GameObject go;
 	[SerializeField] GameObject NPCDialogBox;
 	[SerializeField] TextMeshProUGUI NPCText;
 	[SerializeField] TextMeshProUGUI title;
@@ -17,22 +24,39 @@ public class ClickMenu : MonoBehaviour
 	[SerializeField] Toggle toggle;
 	[SerializeField] GameObject physicsToggle;
 
+	// ---------- Estado ----------
+	/// <summary>Objeto seleccionado (la raíz del objeto clicado).</summary>
+	private GameObject go;
+
+	/// <summary>True = ejes relativos a la cámara; false = ejes del mundo.</summary>
 	public bool relativeMovementMode;
+	/// <summary>True = mantener la tecla repite el movimiento; false = un movimiento por pulsación.</summary>
 	public bool holdMovementMode;
+	/// <summary>Distancia que se mueve el objeto en cada paso.</summary>
 	public float movementSensibility;
 
+	// Lado desde el que se mira el objeto: "north", "west", "south" o "east"
+	// NOTA: un enum sería más seguro que un string (un typo en un case no daría error).
 	string region;
-    PhysicsVariable pv;
+	PhysicsVariable pv;
 
+	#endregion
+
+	#region Inicio y selección
+
+	/// <summary>
+	/// Carga las preferencias guardadas (modo relativo/absoluto y mantener/no mantener) y pone los textos de los botones.
+	/// La llama StartManager cuando los datos permanentes ya están cargados.
+	/// </summary>
 	public void StartClickMenu()
 	{
-		//Cambiar a config permanente en VariablesLoader
+		// Preferencias permanentes de VariablesLoader
 		relativeMovementMode = VariablesLoader.Data.movementType.Equals("relative");
 		holdMovementMode = VariablesLoader.Data.movementHold.Equals("hold");
 		movementSensibility = 0.5f;
 
 		if (relativeMovementMode)
-        	VariablesLoader.ChangeAccordingToLanguage(movementModeButton, "Relative", "Relativo");
+			VariablesLoader.ChangeAccordingToLanguage(movementModeButton, "Relative", "Relativo");
 		else
 			VariablesLoader.ChangeAccordingToLanguage(movementModeButton, "Absolute", "Absoluto");
 
@@ -42,31 +66,43 @@ public class ClickMenu : MonoBehaviour
 			VariablesLoader.ChangeAccordingToLanguage(holdModeButton, "Not Hold", "No Mantener");
 	}
 
+	/// <summary>
+	/// Selecciona el objeto a editar: lee sus físicas, pone su nombre como título y calcula
+	/// desde qué región (norte/este/sur/oeste) lo está mirando la cámara.
+	/// </summary>
 	public void SelectGO(GameObject go)
 	{
 		this.go = go;
-		
-        pv = go.GetComponent<PhysicsVariable>();
-		if(pv != null){ toggle.SetIsOnWithoutNotify(pv.GetValue()); }
-		else{ Debug.Log("No tiene physics variable"); }
 
+		// Estado del toggle de físicas (solo los objetos con PhysicsVariable lo tienen)
+		pv = go.GetComponent<PhysicsVariable>();
+		if (pv != null) { toggle.SetIsOnWithoutNotify(pv.GetValue()); }
+		else { Debug.Log("No tiene physics variable"); }
+
+		// Título: el nombre sin "(Clone)".
+		// NOTA: Substring con "- 7" (longitud de "(Clone)") falla si el nombre no termina en "(Clone)".
+		// name.Replace("(Clone)", "") es más seguro.
 		title.text = go.transform.root.name.Substring(0, go.transform.root.name.Length - 7);
 
-		//Regiones norte sur etc.
+		// ---- Región desde la que mira la cámara (norte, sur, este, oeste) ----
+		// Vector del objeto a la cámara en el plano XZ
 		Vector2 objectToCam = new Vector2(cam.transform.position.x - go.transform.position.x, cam.transform.position.z - go.transform.position.z);
 		float camAngle = Mathf.Atan2(objectToCam.y, objectToCam.x) * Mathf.Rad2Deg;
 
-		//realmente el norte esta en z+ pq no lo pense al principio esto es solo un apaño
+		// Realmente el norte está en Z+ porque no se pensó al principio; esto es solo un apaño.
 		camAngle -= 90;
 		if (camAngle < 0) camAngle += 360;
 
+		// NOTA: Atan2 mide el ángulo desde el eje X. Si usaras Mathf.Atan2(x, z) (desde Z, como una brújula)
+		// no harían falta el "- 90" ni el intercambio de este/oeste. Por lo que veo, "west" para 45-135 no está
+		// al revés: la región es el lado donde está la cámara, y con la cámara en X negativo el lado es el oeste.
 		if (camAngle >= 0 && camAngle <= 45)
 		{
 			region = "north";
 		}
 		else if (camAngle > 45 && camAngle <= 135)
 		{
-			region = "west"; // no se pq pero tiene q estar asi, pq sino esta al reves
+			region = "west"; // no sé por qué pero tiene que estar así, porque si no queda al revés
 		}
 		else if (camAngle > 135 && camAngle <= 225)
 		{
@@ -82,10 +118,18 @@ public class ClickMenu : MonoBehaviour
 		}
 		Debug.Log("region = " + region + " camAngle = " + camAngle + "º objectToCam = " + objectToCam);
 
-		//Tutorial Condition
+		// Condición del tutorial
 		TutorialPopUp.SetFirstTimeClickMenuOpenTrue();
-
 	}
+
+	#endregion
+
+	#region Movimiento
+
+	// NOTA: MoveX, MoveZ, RotateX y RotateZ repiten el mismo "switch" de región. Se puede calcular una sola vez
+	// la rotación de la región (0º, 90º, 180º o 270º en Y) y aplicarla al desplazamiento, en vez de un switch por método.
+
+	/// <summary>Mueve el objeto en X (izquierda/derecha respecto a la cámara en modo relativo).</summary>
 	public void MoveX(float x)
 	{
 		if (relativeMovementMode)
@@ -109,7 +153,11 @@ public class ClickMenu : MonoBehaviour
 		else
 			go.transform.position = go.transform.position + new Vector3(x, 0, 0);
 	}
+
+	/// <summary>Mueve el objeto en Y (arriba/abajo). Igual en ambos modos.</summary>
 	public void MoveY(float y) { go.transform.position = go.transform.position + new Vector3(0, y, 0); }
+
+	/// <summary>Mueve el objeto en Z (acercar/alejar de la cámara en modo relativo).</summary>
 	public void MoveZ(float z)
 	{
 		if (relativeMovementMode)
@@ -134,7 +182,14 @@ public class ClickMenu : MonoBehaviour
 			go.transform.position = go.transform.position + new Vector3(0, 0, z);
 	}
 
-	public void changeMovementMode() {
+	#endregion
+
+	#region Modos y sensibilidad (botones)
+
+	/// <summary>Alterna entre movimiento relativo y absoluto, y lo guarda como preferencia permanente.</summary>
+	// NOTA: el nombre empieza en minúscula; el resto de métodos públicos usa PascalCase.
+	public void changeMovementMode()
+	{
 		if (relativeMovementMode)
 		{
 			relativeMovementMode = false;
@@ -150,7 +205,10 @@ public class ClickMenu : MonoBehaviour
 			VariablesLoader.ChangeAccordingToLanguage(movementModeButton, "Relative", "Relativo");
 		}
 	}
-	public void changeHoldMode() {
+
+	/// <summary>Alterna entre mantener la tecla y una pulsación por paso, y lo guarda como preferencia permanente.</summary>
+	public void changeHoldMode()
+	{
 		if (holdMovementMode)
 		{
 			holdMovementMode = false;
@@ -166,13 +224,23 @@ public class ClickMenu : MonoBehaviour
 			VariablesLoader.ChangeAccordingToLanguage(holdModeButton, "Hold", "Mantener");
 		}
 	}
+
+	/// <summary>Cambia la distancia por paso (lo llama el slider de sensibilidad).</summary>
 	public void setSensibility(float sensibility)
 	{
 		movementSensibility = sensibility;
 	}
 
+	#endregion
+
+	#region Escala y rotación
+
+	/// <summary>Escala el objeto de forma uniforme: multiplica por (1 + x).</summary>
 	public void Scale(float x) { go.transform.localScale = go.transform.localScale + new Vector3(go.transform.localScale.x * x, go.transform.localScale.y * x, go.transform.localScale.z * x); }
-	public void RotateX(float x) {
+
+	/// <summary>Gira alrededor del eje X (relativo a la cámara en modo relativo).</summary>
+	public void RotateX(float x)
+	{
 		if (relativeMovementMode)
 		{
 			switch (region)
@@ -194,8 +262,14 @@ public class ClickMenu : MonoBehaviour
 		else
 			go.transform.Rotate(x, 0, 0);
 	}
+
+	/// <summary>Gira alrededor del eje vertical (igual en ambos modos).</summary>
 	public void RotateY(float y) { go.transform.Rotate(0, y, 0); }
-	public void RotateZ(float z) {
+
+	/// <summary>Gira alrededor del eje Z (relativo a la cámara en modo relativo).</summary>
+	// NOTA: FlyCamera no tiene ninguna tecla asignada a esta rotación; solo se puede usar desde un botón.
+	public void RotateZ(float z)
+	{
 		if (relativeMovementMode)
 		{
 			switch (region)
@@ -217,29 +291,54 @@ public class ClickMenu : MonoBehaviour
 		else
 			go.transform.Rotate(0, 0, z);
 	}
+
+	/// <summary>Quita toda la rotación del objeto.</summary>
 	public void ResetRotation() { go.transform.rotation = Quaternion.identity; }
+
+	/// <summary>Devuelve la escala del objeto a 1.</summary>
 	public void ResetScale() { go.transform.localScale = Vector3.one; }
 
+	#endregion
 
+	#region Borrar, cerrar y UI
+
+	/// <summary>Borra el objeto seleccionado y cierra el menú.</summary>
 	public void Delete() { flyCamera.DestroyWithClickMenu(go); Unlock(); }
+
+	/// <summary>Cierra el menú (FlyCamera bloquea el cursor y guarda la escena) y avisa al tutorial.</summary>
 	public void Unlock()
 	{
 		flyCamera.UnlockAllForClickMenu();
 		TutorialPopUp.SetFirstTimeClickMenuClosedTrue();
 	}
+
+	/// <summary>Muestra u oculta el cuadro con el diálogo del NPC.</summary>
 	public void ShowNPCDialog(bool x) { NPCDialogBox.SetActive(x); }
-	public void ShowPhysicsToggle(bool x){ physicsToggle.SetActive(x); }
+
+	/// <summary>Muestra u oculta el toggle de físicas.</summary>
+	public void ShowPhysicsToggle(bool x) { physicsToggle.SetActive(x); }
+
+	/// <summary>Escribe el texto del diálogo del NPC en el cuadro.</summary>
 	public void SetNPCDialogBox(string x) { NPCText.text = x; }
 
-	//
+	#endregion
+
+	#region Físicas
+
+	/// <summary>
+	/// Activa o desactiva las físicas del objeto seleccionado (lo llama el toggle).
+	/// Solo cambia el valor guardado en PhysicsVariable; el efecto real se aplica al generar la sala en modo alumno.
+	/// </summary>
 	public void SetPhysics(bool x)
-    {
-		if(pv != null)
-        {
+	{
+		if (pv != null)
+		{
 			Debug.Log("Cambiando las fisicas a " + go.name + " | pv = " + x);
-            pv.SetValue(x);
-        }
+			pv.SetValue(x);
+		}
 		else
 			Debug.LogError("Error, no hay Physics Variable en el gameobject seleccionado.");
-    }
+	}
+
+	#endregion
 }

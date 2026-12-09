@@ -1,25 +1,36 @@
-using System.Windows.Forms;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 
+/// <summary>
+/// Botón de cambio de idioma (español / english). Al cambiar:
+/// 1) guarda el idioma en los datos permanentes;
+/// 2) cambia el idioma del paquete Unity Localization;
+/// 3) sustituye los textos del tutorial (TutorialPopUp.dialogs) y los textos de los botones de movimiento.
+/// </summary>
+// NOTA: se eliminaron "using System.Windows.Forms" (solo existe en Windows y no se usaba: rompería otras plataformas,
+// como la escena de RV) y "using Unity.VisualScripting" (tampoco se usaba).
 public class LanguageButton : MonoBehaviour
 {
-	[SerializeField] TextMeshProUGUI languageButton;
-	[SerializeField] TutorialPopUp tutorialPopUp;
-	[SerializeField] TextMeshProUGUI RelativeText;
-	[SerializeField] TextMeshProUGUI HoldText;
+	#region Campos (Inspector)
 
+	[SerializeField] TextMeshProUGUI languageButton;   // texto del propio botón
+	[SerializeField] TutorialPopUp tutorialPopUp;
+	[SerializeField] TextMeshProUGUI RelativeText;     // botón relativo/absoluto
+	[SerializeField] TextMeshProUGUI HoldText;         // botón mantener/no mantener
+
+	#endregion
+
+	#region API
+
+	/// <summary>Aplica el idioma guardado. La llama StartManager tras cargar los datos permanentes.</summary>
 	public void StartLanguage()
 	{
 		string language = VariablesLoader.Data.language;
 		SetLanguage(language);
-
-
-
 	}
 
+	/// <summary>Alterna entre español e inglés (se enlaza al botón).</summary>
 	public void CycleLanguage()
 	{
 		if (VariablesLoader.Data.language.Equals("español"))
@@ -32,11 +43,18 @@ public class LanguageButton : MonoBehaviour
 		}
 	}
 
-
-
+	/// <summary>
+	/// Cambia el idioma: "español" o "english" (cualquier otro valor no hace nada).
+	/// </summary>
+	// NOTA 1: los idiomas se eligen por posición (Locales[1] = español, Locales[0] = inglés). Depende del orden en que
+	// estén en Localization Settings; si cambias ese orden, se intercambian. Se pueden buscar por código de idioma.
+	// NOTA 2: los textos del tutorial están escritos aquí a mano, uno por idioma. Como ya usas Unity Localization,
+	// podrían ir en una tabla de localización (o en un ScriptableObject) y así este método sería más corto.
+	// NOTA 3: los dos bloques son casi idénticos (cambian textos e índice). Los textos de los botones de movimiento
+	// también los traduce ClickMenu (ChangeAccordingToLanguage): conviene que lo haga un único sitio.
+	// NOTA 4: se llama a VariablesLoader.Save() incluso al arrancar, cuando el idioma no ha cambiado.
 	public void SetLanguage(string language)
 	{
-
 		if (language.Equals("español"))
 		{
 			languageButton.text = "español";
@@ -44,7 +62,7 @@ public class LanguageButton : MonoBehaviour
 			VariablesLoader.Data.language = "español";
 			VariablesLoader.Save();
 
-			//Tutorial...
+			// Textos del tutorial (el índice de cada paso debe coincidir con los "case" de TutorialPopUp.ContinueTutorial)
 			TutorialPopUp.dialogs = new string[] {
 				"Bienvenido al tutorial, si quieres continuar, pulsa 'C', si quieres saltártelo, pulsa 'M'.",//0
                 "Muévete con WASD o las flechas, mueve la cámara con el ratón.",//1
@@ -68,6 +86,7 @@ public class LanguageButton : MonoBehaviour
 				"Esto es el final, si estás leyendo esto es un error." }; //19
 			tutorialPopUp.Reload();
 
+			// Textos de los botones de movimiento
 			if (VariablesLoader.Data.movementType.Equals("relative"))
 				RelativeText.text = "Relativo";
 			else
@@ -86,7 +105,7 @@ public class LanguageButton : MonoBehaviour
 			VariablesLoader.Data.language = "english";
 			VariablesLoader.Save();
 
-			//Tutorial...
+			// Textos del tutorial
 			TutorialPopUp.dialogs = new string[] {
 				"This is a tutorial, press the 'C' key to continue the tutorial, if you wish to skip it, please press the 'M' key.",//0
                 "You can move with WASD or the arrow keys, and look with the mouse",//1
@@ -108,9 +127,10 @@ public class LanguageButton : MonoBehaviour
                 "Here you can click on the buttons to adjust any object, or use the referenced keys. Well Done, you completed the tutorial!",//17
                 "Well Done! Press 'C' to end the tutorial.", //18
 				"You shouldn't be reading this, this is an error" //19
-				}; //18
+				};
 			tutorialPopUp.Reload();
 
+			// Textos de los botones de movimiento
 			if (VariablesLoader.Data.movementType.Equals("relative"))
 				RelativeText.text = "Relative";
 			else
@@ -125,4 +145,5 @@ public class LanguageButton : MonoBehaviour
 
 	}
 
+	#endregion
 }

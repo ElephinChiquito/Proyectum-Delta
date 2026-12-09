@@ -2,43 +2,80 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.IO;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Dummiesman;
 using System.Linq;
 using GLTFast;
 using TMPro;
 
-
+/// <summary>
+/// Carga los modelos 3D personalizados de la carpeta externa del usuario (.obj + .mtl, .glb y .gltf)
+/// y los guarda como prefabs desactivados en una caché (prefabCache).
+/// GeneradorDeEscena3D los instancia a partir de esa caché; ChatSample usa sus nombres para el prompt de la IA.
+/// <para/>
+/// Cada modelo se procesa así: ResizeObjects (tamaño entre 1 y 2.5) -> CenterObjects (centrado en X/Z y apoyado
+/// en Y=0, dentro de un padre nuevo) -> AddCollider (MeshCollider convexo) -> SetActive(false) -> a la caché.
+/// <para/>
+/// Tercer paso de la cadena de arranque (ver StartManager).
+/// </summary>
 public class CustomObjectsLoader : MonoBehaviour
 {
+    #region Estado
+
+    // NOTA: [SerializeField] no tiene efecto en un campo static; se puede quitar.
+    /// <summary>Carpeta raíz de los modelos (se copia de VariablesLoader al empezar la carga).</summary>
     [SerializeField] public static string DirectoryName;
+
+    /// <summary>Prefabs ya cargados (desactivados). Compartida con GeneradorDeEscena3D y ChatSample.</summary>
     public static List<GameObject> prefabCache = new List<GameObject>();
 
+    /// <summary>True cuando termina la carga. Los demás sistemas esperan a que sea true.</summary>
     public static bool isLoadingComplete = false;
-    public static Slider loadingBar; // UnityEngine.UI
+
+    /// <summary>Barra de progreso de la pantalla de carga (la asigna StartManager).</summary>
+    public static Slider loadingBar;
+    /// <summary>Texto de progreso de la pantalla de carga (lo asigna StartManager).</summary>
     public static TextMeshProUGUI loadingText;
 
+    #endregion
+
+    #region Carga
+
+    // NOTA: este método no se usa en los scripts que me has pasado (StartManager llama directamente
+    // a LoadAllCustomObjectsCoroutine). Si no lo usa nadie más, se puede borrar.
     public static System.Collections.IEnumerator StartCustomObjectsLoader(MonoBehaviour caller)
     {
         yield return caller.StartCoroutine(LoadAllCustomObjectsCoroutine());
     }
 
+    /// <summary>
+    /// Corrutina principal. Orden de la carga:
+    /// 1) .obj + .mtl de cada subcarpeta (síncrono: no cede frames);
+    /// 2) .glb/.gltf dentro de subcarpetas;
+    /// 3) .glb sueltos en la carpeta raíz;
+    /// 4) .gltf sueltos en la carpeta raíz.
+    /// Al terminar activa isLoadingComplete y oculta la pantalla de carga.
+    /// </summary>
     public static System.Collections.IEnumerator LoadAllCustomObjectsCoroutine()
     {
         prefabCache.Clear();
-        isLoadingComplete = false; 
+        isLoadingComplete = false;
 
-        
         DirectoryName = VariablesLoader.Data.folderPath;
 
         string ruta = DirectoryName;
 
+        // NOTA IMPORTANTE: si la carpeta no existe se sale SIN poner isLoadingComplete = true.
+        // StartManager y GeneradorDeEscena3D esperan a ese flag en un bucle, así que el juego se quedaría
+        // en la pantalla de carga para siempre. Habría que marcarlo a true (con la caché vacía) o avisar al usuario.
         if (!Directory.Exists(ruta))
         {
             Debug.LogError("La carpeta no existe: " + ruta);
             yield break;
         }
 
+        // ---------- Contadores para la barra de progreso ----------
+        // NOTA: "total" cuenta todos los archivos (en cualquier profundidad), pero abajo solo se carga
+        // el primero de cada subcarpeta. Por eso la barra puede no llegar al final por sí sola (se fuerza a 1 al acabar).
         int totalObjs = Directory.GetFiles(ruta, "*.obj", SearchOption.AllDirectories).Length;
         int totalGLTFs = Directory.GetFiles(ruta, "*.glb", SearchOption.AllDirectories).Length +
                         Directory.GetFiles(ruta, "*.gltf", SearchOption.AllDirectories).Length;
@@ -50,19 +87,24 @@ public class CustomObjectsLoader : MonoBehaviour
         string[] todosLosArchivos = todosLosGLB.Concat(todosLosGLTF).ToArray();
         int counter = 0;
 
-        // OBJ
+        // =====================================================================
+        // 1) OBJ + MTL (un modelo por subcarpeta)
+        // =====================================================================
         foreach (string folder in Directory.GetDirectories(ruta))
         {
             string[] archivoArray = Directory.GetFiles(folder, "*.obj", SearchOption.AllDirectories);
 
             if (archivoArray.Length == 0)
-                continue; // saltar al siguiente folder
+                continue; // sin .obj: saltar a la siguiente carpeta
 
             string archivo = archivoArray[0];
             string[] mtlPathArray = Directory.GetFiles(folder, "*.mtl", SearchOption.AllDirectories);
 
+            // NOTA: si no hay .mtl se salta la carpeta entera, así que el "else" de más abajo
+            // (CreateObjectWithOutMTL) nunca se ejecuta: es código muerto. O se quita el "continue"
+            // para que los .obj sin material salgan en gris, o se borra la rama else.
             if (mtlPathArray.Length == 0)
-                continue; // saltar al siguiente folder
+                continue;
 
             string mtlPath = mtlPathArray[0];
 
@@ -70,6 +112,7 @@ public class CustomObjectsLoader : MonoBehaviour
 
             if (File.Exists(mtlPath))
             {
+                // Con material: buscar las texturas en la carpeta del .obj y en "Textures" / "images"
                 string objFolderPath = Path.GetDirectoryName(archivo);
 
                 var objLoader = new OBJLoader();
@@ -105,24 +148,24 @@ public class CustomObjectsLoader : MonoBehaviour
                 }
             }
 
-            //Debug
+            // Depuración: avisar de carpetas sin ningún modelo en su nivel superior
             if (!Directory.GetFiles(folder, "*.obj").Any() &&
                 !Directory.GetFiles(folder, "*.glb").Any() &&
                 !Directory.GetFiles(folder, "*.gltf").Any())
             {
                 Debug.Log($"Carpeta sin modelos detectada: {folder}");
             }
-
+            // NOTA: este bucle no tiene ningún "yield return", así que si hay muchos .obj la pantalla
+            // se congela hasta que terminan todos (la barra de carga no se llega a repintar).
         }
 
         Debug.Log("Carga completa de modelos OBJ");
-        
+
+        // =====================================================================
+        // 2) GLB / GLTF dentro de subcarpetas (un modelo por subcarpeta)
+        // =====================================================================
         foreach (string folder in Directory.GetDirectories(ruta))
         {
-
-            // GLTF/GLB
-
-
             string glbGltf = null;
             string[] glbs = Directory.GetFiles(folder, "*.glb", SearchOption.AllDirectories);
             if (glbs.Length > 0)
@@ -138,6 +181,7 @@ public class CustomObjectsLoader : MonoBehaviour
                 }
             }
 
+            // Un .gltf necesita su .bin al lado; si falta, se omite
             if (!string.IsNullOrEmpty(glbGltf) && Path.GetExtension(glbGltf).ToLower() == ".gltf")
             {
                 string binExpected = Path.Combine(Path.GetDirectoryName(glbGltf), Path.GetFileNameWithoutExtension(glbGltf) + ".bin");
@@ -154,6 +198,8 @@ public class CustomObjectsLoader : MonoBehaviour
 
                 counter++;
 
+                // GLTFast carga de forma asíncrona: esperar cediendo frames
+                // NOTA: GltfImport tiene Dispose() para liberar memoria; aquí no se llama.
                 var gltf = new GltfImport();
                 var loadTask = gltf.Load(glbGltf);
                 while (!loadTask.IsCompleted)
@@ -165,7 +211,6 @@ public class CustomObjectsLoader : MonoBehaviour
                     var instTask = gltf.InstantiateMainSceneAsync(tempObject.transform);
                     while (!instTask.IsCompleted)
                         yield return null;
-
 
                     ResizeObjects(tempObject);
                     tempObject = CenterObjects(tempObject);
@@ -192,125 +237,136 @@ public class CustomObjectsLoader : MonoBehaviour
             }
         }
 
-        //GLB de un único archivo...
-		string[] glbExteriores = Directory.GetFiles(ruta, "*.glb", SearchOption.TopDirectoryOnly);
-		for (int i = 0; i < glbExteriores.Length; i++)
-		{
+        // =====================================================================
+        // 3) GLB sueltos en la carpeta raíz (sin subcarpeta)
+        // NOTA: los bloques 2, 3 y 4 repiten casi el mismo código (cargar -> instanciar -> Resize/Center/Collider -> caché
+        // -> barra). Se puede extraer a un método auxiliar tipo CargarGltf(string ruta) y llamarlo desde los tres sitios.
+        // =====================================================================
+        string[] glbExteriores = Directory.GetFiles(ruta, "*.glb", SearchOption.TopDirectoryOnly);
+        for (int i = 0; i < glbExteriores.Length; i++)
+        {
+            string glbExt = glbExteriores[i];
+            Debug.Log($"Archivo 3D encontrado ({counter + 1}/{todosLosArchivos.Length}): {glbExt}");
 
-			string glbExt = glbExteriores[i];
-			Debug.Log($"Archivo 3D encontrado ({counter + 1}/{todosLosArchivos.Length}): {glbExt}");
+            counter++;
 
-			counter++;
+            var gltf = new GltfImport();
+            var loadTask = gltf.Load(glbExt);
+            while (!loadTask.IsCompleted)
+                yield return null;
 
-			var gltf = new GltfImport();
-			var loadTask = gltf.Load(glbExt);
-			while (!loadTask.IsCompleted)
-				yield return null;
+            if (loadTask.Result)
+            {
+                GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(glbExt));
+                var instTask = gltf.InstantiateMainSceneAsync(tempObject.transform);
+                while (!instTask.IsCompleted)
+                    yield return null;
 
-			if (loadTask.Result)
-			{
-				GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(glbExt));
-				var instTask = gltf.InstantiateMainSceneAsync(tempObject.transform);
-				while (!instTask.IsCompleted)
-					yield return null;
+                ResizeObjects(tempObject);
+                tempObject = CenterObjects(tempObject);
+                AddCollider(tempObject);
+                tempObject.SetActive(false);
+                prefabCache.Add(tempObject);
 
+                Debug.Log("Modelo cargado y almacenado en caché: " + glbExt);
 
-				ResizeObjects(tempObject);
-				tempObject = CenterObjects(tempObject);
-				AddCollider(tempObject);
-				tempObject.SetActive(false);
-				prefabCache.Add(tempObject);
+                current++;
+                if (loadingBar != null)
+                {
+                    loadingBar.value = (float)current / total;
+                    if (loadingText != null)
+                        loadingText.text = $"Loading Objects: {current}/{total}";
+                }
+            }
+            else
+            {
+                Debug.LogWarning("Error al cargar modelo glb: " + glbExt);
+            }
 
-				Debug.Log("Modelo cargado y almacenado en caché: " + glbExt);
+            yield return null; // opcional, permite que Unity actualice la UI/frame
+        }
 
-				current++;
-				if (loadingBar != null)
-				{
-					loadingBar.value = (float)current / total;
-					if (loadingText != null)
-						loadingText.text = $"Loading Objects: {current}/{total}";
-				}
-			}
-			else
-			{
-				Debug.LogWarning("Error al cargar modelo glb: " + glbExt);
-			}
+        // =====================================================================
+        // 4) GLTF sueltos en la carpeta raíz (sin subcarpeta)
+        // NOTA: a diferencia del bloque 2, aquí no se comprueba que exista el .bin.
+        // =====================================================================
+        string[] gltfExteriores = Directory.GetFiles(ruta, "*.gltf", SearchOption.TopDirectoryOnly);
+        for (int i = 0; i < gltfExteriores.Length; i++)
+        {
+            string gltfExt = gltfExteriores[i];
+            Debug.Log($"Archivo 3D encontrado ({counter + 1}/{todosLosArchivos.Length}): {gltfExt}");
 
-			yield return null; // opcional, permite que Unity actualice la UI/frame
-		}
+            counter++;
 
-		//GLTF de un único archivo...
-		string[] gltfExteriores = Directory.GetFiles(ruta, "*.gltf", SearchOption.TopDirectoryOnly);
-		for (int i = 0; i < gltfExteriores.Length; i++)
-		{
+            var gltf = new GltfImport();
+            var loadTask = gltf.Load(gltfExt);
+            while (!loadTask.IsCompleted)
+                yield return null;
 
-			string gltfExt = gltfExteriores[i];
-			Debug.Log($"Archivo 3D encontrado ({counter + 1}/{todosLosArchivos.Length}): {gltfExt}");
+            if (loadTask.Result)
+            {
+                GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(gltfExt));
+                var instTask = gltf.InstantiateMainSceneAsync(tempObject.transform);
+                while (!instTask.IsCompleted)
+                    yield return null;
 
-			counter++;
+                ResizeObjects(tempObject);
+                tempObject = CenterObjects(tempObject);
+                AddCollider(tempObject);
+                tempObject.SetActive(false);
+                prefabCache.Add(tempObject);
 
-			var gltf = new GltfImport();
-			var loadTask = gltf.Load(gltfExt);
-			while (!loadTask.IsCompleted)
-				yield return null;
+                Debug.Log("Modelo cargado y almacenado en caché: " + gltfExt);
 
-			if (loadTask.Result)
-			{
-				GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(gltfExt));
-				var instTask = gltf.InstantiateMainSceneAsync(tempObject.transform);
-				while (!instTask.IsCompleted)
-					yield return null;
+                current++;
+                if (loadingBar != null)
+                {
+                    loadingBar.value = (float)current / total;
+                    if (loadingText != null)
+                        loadingText.text = $"Loading Objects: {current}/{total} current: {tempObject.name}";
+                }
+            }
+            else
+            {
+                Debug.LogWarning("Error al cargar modelo glTF: " + gltfExt);
+            }
 
-
-				ResizeObjects(tempObject);
-				tempObject = CenterObjects(tempObject);
-				AddCollider(tempObject);
-				tempObject.SetActive(false);
-				prefabCache.Add(tempObject);
-
-				Debug.Log("Modelo cargado y almacenado en caché: " + gltfExt);
-
-				current++;
-				if (loadingBar != null)
-				{
-					loadingBar.value = (float)current / total;
-					if (loadingText != null)
-						loadingText.text = $"Loading Objects: {current}/{total} current: {tempObject.name}";
-				}
-			}
-			else
-			{
-				Debug.LogWarning("Error al cargar modelo glTF: " + gltfExt);
-			}
-
-			yield return null; // opcional, permite que Unity actualice la UI/frame
-		}
+            yield return null; // opcional, permite que Unity actualice la UI/frame
+        }
 
         Debug.Log("Carga completa de modelos glTF/GLB. Voy a poner isLoadingComplete = true");
 
+        // ---------- Fin: barra al 100% y ocultar la pantalla de carga ----------
         if (loadingBar != null)
         {
             loadingBar.value = 1f;
             if (loadingText != null)
                 loadingText.text = "Carga completada";
         }
-        loadingBar.transform.root.gameObject.SetActive(false); // para ocultar al terminar
+        // NOTA: esta línea está fuera del "if (loadingBar != null)": si loadingBar fuese null, lanzaría
+        // NullReferenceException. Además desactiva el objeto RAÍZ del Slider, o sea, todo su Canvas.
+        loadingBar.transform.root.gameObject.SetActive(false); // ocultar al terminar
 
         isLoadingComplete = true;
     }
 
+    #endregion
+
+    #region Procesado de modelos
+
     /// <summary>
-    /// 
+    /// Carga un .obj SIN material y le pone un material gris de URP/Lit.
     /// </summary>
-    /// <param name="direccion"></param>
-    /// <param name="go"></param> Utilizo esto para intentar que no se creen dos GameObjects, sino solo uno.
-    /// <returns></returns>
+    /// <param name="direccion">Ruta del archivo .obj.</param>
+    /// <param name="go">Se sobrescribe enseguida: el parámetro no aporta nada y se podría eliminar.</param>
+    // NOTA: Shader.Find puede devolver null en una build si el shader no está incluido en el proyecto
+    // (se "recorta" al compilar). Añade el shader a "Always Included Shaders" o usa una referencia al material.
     public static GameObject CreateObjectWithOutMTL(string direccion, GameObject go)
     {
         go = new OBJLoader().Load(direccion);
 
         Material defaultMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        defaultMaterial.color = Color.gray; // Puedes usar otros tonos también
+        defaultMaterial.color = Color.gray; // se pueden usar otros tonos
 
         Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
         foreach (Renderer rend in renderers)
@@ -321,6 +377,10 @@ public class CustomObjectsLoader : MonoBehaviour
         return go;
     }
 
+    /// <summary>
+    /// Añade un MeshCollider convexo a cada parte del modelo que tenga malla (MeshFilter o SkinnedMeshRenderer).
+    /// Convexo porque así funciona con Rigidbody (agarrar objetos en modo alumno), aunque aproxima la forma real.
+    /// </summary>
     static void AddCollider(GameObject iniGo)
     {
         int total = 0;
@@ -356,6 +416,11 @@ public class CustomObjectsLoader : MonoBehaviour
         Debug.Log($"Total de objetos: {total}, con Mesh (MeshFilter o Skinned): {conMalla}");
     }
 
+    /// <summary>
+    /// Centra el modelo en X/Z y lo apoya en el suelo (Y = 0). Para eso lo mete dentro de un padre nuevo
+    /// situado en el origen, que conserva el nombre original; el modelo pasa a llamarse "nombre(Child)".
+    /// </summary>
+    /// <returns>El padre nuevo (es el que se guarda en la caché y el que se instancia luego).</returns>
     static GameObject CenterObjects(GameObject go)
     {
         GameObject root = go.transform.root.gameObject;
@@ -367,6 +432,7 @@ public class CustomObjectsLoader : MonoBehaviour
             return go;
         }
 
+        // Caja que engloba todas las mallas del modelo
         Bounds combinedBounds = renderers[0].bounds;
         for (int i = 1; i < renderers.Length; i++)
             combinedBounds.Encapsulate(renderers[i].bounds);
@@ -375,9 +441,11 @@ public class CustomObjectsLoader : MonoBehaviour
         float centerX = combinedBounds.center.x;
         float centerZ = combinedBounds.center.z;
 
+        // Mover el modelo para que su centro (X/Z) quede en el origen y su base en Y = 0
         Vector3 offset = new Vector3(-centerX, -bottomY, -centerZ);
         root.transform.position += offset;
 
+        // Padre en el origen con el nombre original (el que se compara con el "type" del JSON)
         GameObject parent000 = new GameObject(root.name);
         root.name = root.name + "(Child)";
         parent000.transform.position = Vector3.zero;
@@ -387,7 +455,9 @@ public class CustomObjectsLoader : MonoBehaviour
         return parent000;
     }
 
-
+    /// <summary>
+    /// Escala el modelo para que su lado mayor mida entre 1 y 2.5 unidades.
+    /// </summary>
     static void ResizeObjects(GameObject go)
     {
         var renderers = go.GetComponentsInChildren<Renderer>();
@@ -411,7 +481,7 @@ public class CustomObjectsLoader : MonoBehaviour
             float factor = minSize / largest;
             go.transform.localScale *= factor;
         }
-    
     }
 
+    #endregion
 }
