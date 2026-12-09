@@ -568,7 +568,7 @@ public class FlyCamera : MonoBehaviour
 	private Rigidbody grabbedObject = null;
 	public float grabDistance = 3f;
 	public float grabStrength = 300f;
-	public float maxGrabDistance = 50f;
+	public float maxGrabDistance = 5f;
 	private Vector3 holdOffset;
 
 	private void TryGrabObject()
