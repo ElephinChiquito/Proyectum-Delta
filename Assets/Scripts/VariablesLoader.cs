@@ -71,6 +71,8 @@ public class VariablesLoader
 	/// </summary>
 	public static void LoadOrCreate()
 	{
+		if (Data != null) { return; }
+		
 		Directory.CreateDirectory(folderPath);
 
 		if (File.Exists(filePath))

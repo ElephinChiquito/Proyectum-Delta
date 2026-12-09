@@ -164,6 +164,10 @@ public class CustomObjectsLoader : MonoBehaviour
         // =====================================================================
         // 2) GLB / GLTF dentro de subcarpetas (un modelo por subcarpeta)
         // =====================================================================
+
+		// Quitar las animaciones en gltfast
+		var settings = new ImportSettings {	AnimationMethod = AnimationMethod.None };
+
         foreach (string folder in Directory.GetDirectories(ruta))
         {
             string glbGltf = null;
@@ -201,7 +205,7 @@ public class CustomObjectsLoader : MonoBehaviour
                 // GLTFast carga de forma asíncrona: esperar cediendo frames
                 // NOTA: GltfImport tiene Dispose() para liberar memoria; aquí no se llama.
                 var gltf = new GltfImport();
-                var loadTask = gltf.Load(glbGltf);
+                var loadTask = gltf.Load(glbGltf, settings);
                 while (!loadTask.IsCompleted)
                     yield return null;
 
@@ -251,7 +255,7 @@ public class CustomObjectsLoader : MonoBehaviour
             counter++;
 
             var gltf = new GltfImport();
-            var loadTask = gltf.Load(glbExt);
+            var loadTask = gltf.Load(glbExt, settings);
             while (!loadTask.IsCompleted)
                 yield return null;
 
@@ -299,7 +303,7 @@ public class CustomObjectsLoader : MonoBehaviour
             counter++;
 
             var gltf = new GltfImport();
-            var loadTask = gltf.Load(gltfExt);
+            var loadTask = gltf.Load(gltfExt, settings);
             while (!loadTask.IsCompleted)
                 yield return null;
 

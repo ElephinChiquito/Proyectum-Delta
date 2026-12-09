@@ -335,6 +335,9 @@ public class FlyCamera : MonoBehaviour
 		// Cambio a Proy Phi (modo alumno)
 		if (VariablesLoader.Data.freeCamera == true)
 		{
+			// Cambio de escena
+			SaveScene();
+			
 			VariablesLoader.Data.freeCamera = false;
 			// Mantener la altura fija (por ejemplo, 1.824083f)
 			Vector3 pos = transform.position;
@@ -343,18 +346,17 @@ public class FlyCamera : MonoBehaviour
 
 			playerController.enabled = true;
 
-			// Cambio de escena
-			SaveScene();
 			SceneManager.LoadScene("Proyectum Phi");
 		}
 		// Cambio a Proy Delta (modo editor)
 		else
 		{
+			// Cambio de escena
+			SaveScene();
+
 			VariablesLoader.Data.freeCamera = true;
 			playerController.enabled = false;
 
-			// Cambio de escena
-			SaveScene();
 			SceneManager.LoadScene("Proyectum Delta");
 		}
 

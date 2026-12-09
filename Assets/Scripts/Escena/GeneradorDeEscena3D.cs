@@ -415,6 +415,12 @@ public class GeneradorDeEscena3D : MonoBehaviour
 	/// </summary>
 	public static void SaveScene()
 	{
+		// NOTA: Esto se desactiva si se esta en el modo !freecam Proy Phi
+		if (!VariablesLoader.Data.freeCamera)
+		{
+			Debug.Log("Se evita guardar en el modo Demo Proy Phi");
+			return;
+		}
 		// NOTA: FindObjectsByType recorre TODA la escena. Es costoso y se llama a menudo
 		// (al cerrar el menú de click, al borrar...). Más adelante conviene mantener
 		// una lista de los objetos generados en vez de buscarlos cada vez.
