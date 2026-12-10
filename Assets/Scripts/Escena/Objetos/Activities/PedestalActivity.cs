@@ -26,6 +26,11 @@ public class PedestalActivity : MonoBehaviour
 
 	#endregion
 
+	public void Awake()
+	{
+		activityCompleted = false;
+	}
+
 	#region Objetivo y sombra
 
 	/// <summary>Asigna el objeto objetivo.</summary>
@@ -102,9 +107,11 @@ public class PedestalActivity : MonoBehaviour
 	// Conviene comprobar ambos antes de usarlos.
 	void OnTriggerEnter(Collider other)
 	{
+		Debug.Log($"=================={activityCompleted}");
 		// Solo en modo alumno
-		if (!VariablesLoader.Data.freeCamera)
+		if (VariablesLoader.Data.freeCamera)
 		{
+			Debug.Log($"Pedestal no funciona en el editor");
 			TurnShadowGo(true);
 			return;
 		}

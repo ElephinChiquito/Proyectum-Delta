@@ -314,6 +314,15 @@ public class FlyCamera : MonoBehaviour
 			if (Input.GetMouseButton(1)) MoveObject();
 			if (Input.GetMouseButtonUp(1)) ReleaseObject();
 			if (Input.GetKeyDown(KeyCode.M)) CycleFreeCamera();
+			// Recentrar con la tecla R
+			if (Input.GetKeyDown(KeyCode.R) && playerController != null)
+			{
+				playerController.enabled = false;
+				cam.transform.root.position = new Vector3(0, 2, 0);
+				playerController.enabled = true;
+			} 
+			// Esconder el tooltip con la tecla H (hide)
+			if (Input.GetKeyDown(KeyCode.H)) hideToolTipToggle.toggleToolTipVisibility();
 
 			NotFreeCameraMode();
 		}

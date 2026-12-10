@@ -23,6 +23,7 @@ public class ClickMenu : MonoBehaviour
 	[SerializeField] TextMeshProUGUI holdModeButton;
 	[SerializeField] Toggle toggle;
 	[SerializeField] GameObject physicsToggle;
+	[SerializeField] GameObject PedestalActivityInfo;
 
 	// ---------- Estado ----------
 	/// <summary>Objeto seleccionado (la raíz del objeto clicado).</summary>
@@ -120,6 +121,24 @@ public class ClickMenu : MonoBehaviour
 
 		// Condición del tutorial
 		TutorialPopUp.SetFirstTimeClickMenuOpenTrue();
+
+
+		// Bloque para comprobar las actividades y su info
+		if (go.CompareTag("Activity"))
+		{
+			TestActivity testActivity = go.GetComponentInChildren<TestActivity>();
+			if(testActivity != null)
+			{
+				// Codigo para si es actividad test
+			}
+
+			PedestalActivity pedestalActivity = go.GetComponentInChildren<PedestalActivity>();
+			if(pedestalActivity != null)
+			{
+				// Codigo para si es actividad pedestal
+			}
+
+		}
 	}
 
 	#endregion
