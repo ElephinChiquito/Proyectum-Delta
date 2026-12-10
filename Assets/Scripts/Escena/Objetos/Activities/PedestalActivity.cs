@@ -12,19 +12,24 @@ public class PedestalActivity : MonoBehaviour
 
 	/// <summary>Objeto de la escena que hay que colocar en el pedestal.</summary>
 	[SerializeField] GameObject objectiveGo;
+	private string objectiveName;
 	/// <summary>Punto del pedestal donde encaja el objeto (y donde se coloca la sombra).</summary>
 	[SerializeField] Transform snapPoint;
 	/// <summary>Copia transparente del objetivo que muestra dónde va.</summary>
 	[SerializeField] GameObject shadowGo;
 	/// <summary>Material transparente de la sombra (se asigna en el prefab).</summary>
 	[SerializeField] private Material shadowMaterial;
+	
+	// Para confetti
+	[SerializeField] private ParticleSystem confetti;
+	private bool activityCompleted = false;
 
 	#endregion
 
 	#region Objetivo y sombra
 
 	/// <summary>Asigna el objeto objetivo.</summary>
-	public void setObjectiveGo(GameObject set) { objectiveGo = set; }
+	public void setObjectiveGo(GameObject set) { objectiveGo = set; objectiveName = set.transform.root.name; }
 
 	/// <summary>
 	/// Devuelve el objeto objetivo, o null si nunca se asignó o ya fue destruido.
@@ -34,7 +39,16 @@ public class PedestalActivity : MonoBehaviour
 	// los objetos de Unity destruidos y evitaría depender de ese paquete.
 	public GameObject getObjectiveGo()
 	{
-		if (objectiveGo.IsUnityNull()) { return null; }
+		if (objectiveGo == null) 
+		{ 
+			// Si existe un nombre aunque se perdiera el gameobject referencia puede quedar otro con el mismo nombre
+			if(!string.IsNullOrEmpty(objectiveName))
+			{
+				// Busca el objeto con (Clone) incluido
+				objectiveGo = GameObject.Find(objectiveName);
+			}
+			else{ return null; }
+		}
 		return objectiveGo;
 	}
 
@@ -89,17 +103,51 @@ public class PedestalActivity : MonoBehaviour
 	void OnTriggerEnter(Collider other)
 	{
 		// Solo en modo alumno
-		if (VariablesLoader.Data.freeCamera)
+		if (!VariablesLoader.Data.freeCamera)
 		{
+			TurnShadowGo(true);
 			return;
 		}
 		Debug.Log("Detected collider");
 		// Se compara el nombre del objeto raíz (con "(Clone)" incluido) con el del objetivo
-		if (other.transform.root.name.Equals(objectiveGo.name))
+		if (other.transform.root.name == objectiveName)
 		{
-			Debug.Log("Se encontro el objectiveGo");
 			TurnShadowGo(true);
+
+			if (!activityCompleted)
+			{
+				Debug.Log("Actividad Completada");
+				activityCompleted = true;
+
+				GameObject correctObject = other.transform.root.gameObject;
+
+				// Desactivar las físicas del objeto
+				Rigidbody rb = correctObject.GetComponentInChildren<Rigidbody>();
+
+				if (rb != null)
+				{
+					rb.useGravity = false;
+					rb.isKinematic = true;
+				}
+
+				// Colocar el objeto en la posición y rotación de la sombra
+				correctObject.transform.SetPositionAndRotation(
+					shadowGo.transform.position,
+					shadowGo.transform.rotation
+				);
+
+				// Ocultar la sombra
+				TurnShadowGo(false);
+
+				// Reproducir el confeti
+				confetti.Play();
+			}
+			
 		}
+	}
+	void OnTriggerExit(Collider other)
+	{
+		TurnShadowGo(false);
 	}
 
 	#endregion

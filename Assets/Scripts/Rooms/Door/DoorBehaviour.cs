@@ -20,6 +20,7 @@ public class DoorBehaviour : MonoBehaviour
     [SerializeField] Image xImage;                     // "X" de esta puerta en el menú
     [SerializeField] Camera cam;
     [SerializeField] DoorChapuza doorChapuza;          // controla las 4 "X" a la vez
+	[SerializeField] private CharacterController playerController; // Para desplazar el player en phi
 
     #endregion
 
@@ -135,6 +136,10 @@ public class DoorBehaviour : MonoBehaviour
         // se pierde salvo que FlyCamera también actualice esos valores (por ejemplo, con un método público).
         // NOTA 2: en modo alumno, si el CharacterController está activo, asignar transform.position puede ser
         // revertido; hay que desactivarlo un instante, mover y reactivarlo.
+		// Nota 3: el player controller se debe desactivar antes de mover
+		// Desactivar temporalmente el controlador en modo Phi
+		if (playerController != null && !VariablesLoader.Data.freeCamera)
+			playerController.enabled = false;
         switch (this.transform.root.gameObject.name)
         {
             case "door 1":
@@ -158,6 +163,9 @@ public class DoorBehaviour : MonoBehaviour
                 cam.transform.root.rotation = camRotationTravelWest;
                 break;
         }
+		// Reactivar el controlador en modo Phi
+		if (playerController != null && !VariablesLoader.Data.freeCamera)
+			playerController.enabled = true;
 
         // Cargar la sala nueva si ya tiene fichero (si no, queda vacía)
         string ruta = Path.Combine(Application.persistentDataPath, "escena " + Map2D.x + "_" + Map2D.y + ".json");

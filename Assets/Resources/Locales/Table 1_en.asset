@@ -27,8 +27,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 612399798804480
-    m_Localized: 'Change movement control between reltive (Recommended) and absolute
-      directions. '
+    m_Localized: 'Change movement control between reltive (Recommended) and absolute directions. '
     m_Metadata:
       m_Items: []
   - m_Id: 613835219656704
@@ -64,8 +63,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 617504405184512
-    m_Localized: "You need to select a folder\nChoose the folder with your downloaded
-      \nObjects. Please remember every object \nshould be named accordingly"
+    m_Localized: "You need to select a folder\nChoose the folder with your downloaded \nObjects. Please remember every object \nshould be named accordingly"
     m_Metadata:
       m_Items: []
   - m_Id: 618106283614208
@@ -111,8 +109,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4394431431565312
-    m_Localized: Change wether you can hold the buttons for smooth but less controlled
-      movement
+    m_Localized: Change wether you can hold the buttons for smooth but less controlled movement
     m_Metadata:
       m_Items: []
   - m_Id: 4404087990247424
@@ -120,8 +117,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11648954415964160
-    m_Localized: Hit if you wish to redo the tutorial. You can always skip it with
-      'M'
+    m_Localized: Hit if you wish to redo the tutorial. You can always skip it with 'M'
     m_Metadata:
       m_Items: []
   - m_Id: 52310292579360768
@@ -149,9 +145,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 69052606332936192
-    m_Localized: "If you wish to change the folder where you store your 3D Objects,
-      press Continue. \nThis will close the entire project and reopen it before prompting
-      you to choose the new folder, are you sure you wish to change folders?"
+    m_Localized: "If you wish to change the folder where you store your 3D Objects, press Continue. \nThis will close the entire project and reopen it before prompting you to choose the new folder, are you sure you wish to change folders?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159301869607985152
+    m_Localized: Clear \n Scene
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159302444101804032
+    m_Localized: This button erases the while scene to redo it be careful no takesy backsy.
     m_Metadata:
       m_Items: []
   references:

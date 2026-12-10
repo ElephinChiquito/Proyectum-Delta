@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1496333328500947465}
   - component: {fileID: 5954000853022083043}
+  - component: {fileID: -837783029290889899}
   m_Layer: 0
   m_Name: hard drive
   m_TagString: Untagged
@@ -54,6 +55,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.03908491, y: 0.7198362, z: 0.65796757}
   m_Center: {x: 0.017588377, y: 0.36160776, z: -0.060472965}
+--- !u!114 &-837783029290889899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5080276542959632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f90b0f941f5d842ac949b7f90ad435, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsVariable
+  value: 1
 --- !u!1 &7926889797633339685
 GameObject:
   m_ObjectHideFlags: 0
@@ -146,4 +160,5 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}

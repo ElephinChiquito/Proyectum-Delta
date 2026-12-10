@@ -33,12 +33,12 @@ public class FlyCamera : MonoBehaviour
 	[SerializeField] ClickMenu clickMenu;
 
 	// ---------- Movimiento ----------
-	public float movementSpeed = 10f;
-	public float lookSpeed = 2f;
-	public float boostMultiplier = 2f;
+	public const float movementSpeed = 10f;
+	public const float lookSpeed = 2f;
+	public const float boostMultiplier = 2f;
 	private float verticalVelocity = 0f;
-	public float gravity = 15f;                              // configurable desde el inspector
-	[SerializeField] float jumpHeight = 2f;
+	public const float gravity = 9.81f;                              // configurable desde el inspector
+	[SerializeField] const float jumpHeight = 2f;
 
 	// ---------- Orientación de la cámara ----------
 	private float yaw = 0f;
@@ -52,9 +52,9 @@ public class FlyCamera : MonoBehaviour
 
 	// ---------- Sistema de agarre (modo alumno, "Proyectum Phi") ----------
 	private Rigidbody grabbedObject = null;
-	public float grabDistance = 3f;
-	public float grabStrength = 300f;
-	public float maxGrabDistance = 5f;
+	public const float grabDistance = 3f;
+	public const float grabStrength = 300f;
+	public const float maxGrabDistance = 5f;
 	private Vector3 holdOffset;
 
 	#endregion
@@ -303,6 +303,7 @@ public class FlyCamera : MonoBehaviour
 			if ((Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.Z)) UndoZ();
 			else if (Input.GetKeyDown(KeyCode.Z)) DestroyWithZ();
 
+			if (Input.GetKeyDown(KeyCode.M)) CycleFreeCamera();
 			FreeCameraCode();
 		}
 		// ===== MODO ALUMNO (Proyectum Phi) =====
@@ -428,7 +429,7 @@ public class FlyCamera : MonoBehaviour
 		if (playerController.isGrounded)
 		{
 			verticalVelocity = -0.5f;   // pequeña fuerza hacia abajo para mantenerse pegado al suelo
-			if (Input.GetKeyDown(KeyCode.LeftControl))
+			if (Input.GetKeyDown(KeyCode.Space))
 			{
 				verticalVelocity = Mathf.Sqrt(2f * gravity * jumpHeight);
 			}
@@ -739,4 +740,14 @@ public class FlyCamera : MonoBehaviour
 	}
 
 	#endregion
+
+
+	/// <summary>
+	/// Para evitar que el editor de unity se estropee algunas funciones, no es una funcion importante
+	/// </summary>
+	private void OnDisable()
+	{
+		Cursor.lockState = CursorLockMode.None;
+		Cursor.visible = true;
+	}
 }

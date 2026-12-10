@@ -27,8 +27,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 612399798804480
-    m_Localized: Cambiar entre un control de movimiento relativo (Recomendado) y
-      absoluto.
+    m_Localized: Cambiar entre un control de movimiento relativo (Recomendado) y absoluto.
     m_Metadata:
       m_Items: []
   - m_Id: 613835219656704
@@ -64,9 +63,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 617504405184512
-    m_Localized: "Debes seleccionar una carpeta\nElige aquella con tus Objetos \ndescargados.
-      Por favor recuerda que\ndeberas asegurarte de que los objetos\ntengan \xA1nombres
-      acordes al objeto!"
+    m_Localized: "Debes seleccionar una carpeta\nElige aquella con tus Objetos \ndescargados. Por favor recuerda que\ndeberas asegurarte de que los objetos\ntengan \xA1nombres acordes al objeto!"
     m_Metadata:
       m_Items: []
   - m_Id: 618106283614208
@@ -112,8 +109,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4394431431565312
-    m_Localized: Cambiar si quieres poder mantener los botones de movimiento pulsados
-      para un movimiento mas fluido pero menos controlado
+    m_Localized: Cambiar si quieres poder mantener los botones de movimiento pulsados para un movimiento mas fluido pero menos controlado
     m_Metadata:
       m_Items: []
   - m_Id: 4404087990247424
@@ -121,8 +117,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11648954415964160
-    m_Localized: Pulsar si desea rehacer el tutorial. Recuerde que puedes saltarlo
-      con la 'M'
+    m_Localized: Pulsar si desea rehacer el tutorial. Recuerde que puedes saltarlo con la 'M'
     m_Metadata:
       m_Items: []
   - m_Id: 52310292579360768
@@ -150,10 +145,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 69052606332936192
-    m_Localized: "Si deseas cambiar la carpeta donde almacenas tus objetos 3D, pulsa
-      Continuar.\nEsto cerrar\xE1 el proyecto completo y lo volver\xE1 a abrir antes
-      de pedirte que elijas la nueva carpeta. \xBFEst\xE1s seguro de que deseas cambiar
-      de carpeta?"
+    m_Localized: "Si deseas cambiar la carpeta donde almacenas tus objetos 3D, pulsa Continuar.\nEsto cerrar\xE1 el proyecto completo y lo volver\xE1 a abrir antes de pedirte que elijas la nueva carpeta. \xBFEst\xE1s seguro de que deseas cambiar de carpeta?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159301869607985152
+    m_Localized: Borrar Escena
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159302444101804032
+    m_Localized: Elimina la escena en la que estas, se utiliza para borrar y empezar de cero.
     m_Metadata:
       m_Items: []
   references:

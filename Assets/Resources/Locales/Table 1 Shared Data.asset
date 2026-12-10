@@ -141,6 +141,14 @@ MonoBehaviour:
     m_Key: FolderChange Text
     m_Metadata:
       m_Items: []
+  - m_Id: 159301869607985152
+    m_Key: Clear Scene
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159302444101804032
+    m_Key: Clear Scene Explanation
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

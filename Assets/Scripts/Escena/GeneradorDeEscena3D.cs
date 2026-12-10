@@ -232,12 +232,10 @@ public class GeneradorDeEscena3D : MonoBehaviour
 	public static void CrearObjeto(Objeto3D objeto)
 	{
 		GameObject go = null;
-		bool goIsMain = false;
 
 		// ---- Caso 1: objeto propio del juego (Resources/Objetos3D, nombres en minúsculas) ----
 		if (mainObjects.Contains(objeto.type.ToLower()))
 		{
-			goIsMain = true;
 			GameObject prefab = Resources.Load<GameObject>("Objetos3D/" + objeto.type.ToLower());
 
 			if (prefab == null)
@@ -285,8 +283,6 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			go = Instantiate(prefab);
 			go.SetActive(true);   // los prefabs de la caché están desactivados
 			go.AddComponent<PhysicsVariable>();
-			PhysicsVariable pv = go.GetComponent<PhysicsVariable>();
-			pv.SetValue(objeto.physics);
 		}
 
 		// ---- Caso 3: tipo desconocido ----
@@ -296,22 +292,26 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			return;
 		}
 
-		// ---- Modo alumno: los objetos personalizados necesitan Rigidbody para poder agarrarse ----
-		if (VariablesLoader.Data.freeCamera == false && !goIsMain)
+		// ---- Gestion de fisicas en Delta y Phi ----
+		PhysicsVariable physicsVar = go.GetComponent<PhysicsVariable>();
+
+		if (physicsVar != null)
 		{
+			physicsVar.SetValue(objeto.physics);
+
+			bool enablePhysics = !VariablesLoader.Data.freeCamera && physicsVar.GetValue();
+
 			Rigidbody rb = go.GetComponentInChildren<Rigidbody>();
-			if (rb == null)
+
+			if (rb == null && enablePhysics)
 			{
-				Debug.Log("Objeto a crear no tiene rigidbody, creandolo");
 				rb = go.AddComponent<Rigidbody>();
 			}
 
-			// Sin físicas: el objeto queda congelado en su sitio
-			if (!objeto.physics)
+			if (rb != null)
 			{
-				rb.useGravity = false;
-				rb.isKinematic = false;
-				rb.constraints = RigidbodyConstraints.FreezeAll;
+				rb.useGravity = enablePhysics;
+				rb.isKinematic = !enablePhysics;
 			}
 		}
 
@@ -380,7 +380,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				for (int i = 0; i < objetos.Length; i++)
 				{
 					// Convierte el nombre (string del JSON) en el GameObject real de la escena
-					if (objetos[i].name.Replace("(Clone)", "").Trim().Equals(pedestalData.objectiveGo))
+					if (objetos[i].name.Equals(pedestalData.objectiveGo + "(Clone)"))
 					{
 						pedestalScript.setObjectiveGo(objetos[i]);
 
@@ -415,6 +415,11 @@ public class GeneradorDeEscena3D : MonoBehaviour
 	/// </summary>
 	public static void SaveScene()
 	{
+		if (!escenaInicialCargada)
+		{
+			Debug.LogWarning("No se guarda: escena todavía cargando");
+			return;
+		}
 		// NOTA: Esto se desactiva si se esta en el modo !freecam Proy Phi
 		if (!VariablesLoader.Data.freeCamera)
 		{
@@ -426,6 +431,8 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		// una lista de los objetos generados en vez de buscarlos cada vez.
 		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Exclude);
 		Escena3D copy = new Escena3D();
+		// Este es el activity se guarda y se trata el ultimo
+		GameObject activityGO = null;
 
 		foreach (GameObject obj in todos)
 		{
@@ -441,15 +448,25 @@ public class GeneradorDeEscena3D : MonoBehaviour
 			// Actividad
 			if (obj.name.Contains("Clone") && obj.tag.Equals("Activity"))
 			{
-				Activity aux = (Activity)Transform2Objeto3D(obj);
-				if (aux == null)
-				{
-					Debug.LogWarning("Warning la actividad en cuestion es null al guardar la escena, esto puede pasar porque la actividad de pedestal no tenga el objectiveGo");
-				}
-				else
-				{
-					copy.activity = aux;
-				}
+				// Se debe guardar la actividad la ultima
+				activityGO = obj;
+				continue;
+			}
+		}
+
+		if(activityGO != null)
+		{
+			// Guardar la actividad
+			Debug.Log("Guardando la actividad de la escena");
+			
+			Activity aux = (Activity)Transform2Objeto3D(activityGO);
+			if (aux == null)
+			{
+				Debug.LogWarning("Warning la actividad en cuestion es null al guardar la escena, esto puede pasar porque la actividad de pedestal no tenga el objectiveGo");
+			}
+			else
+			{
+				copy.activity = aux;
 			}
 		}
 
@@ -531,7 +548,7 @@ public class GeneradorDeEscena3D : MonoBehaviour
 				// Al recargar, CrearActivity compara contra el nombre SIN "(Clone)", así que tras guardar
 				// y volver a cargar la sala el objetivo no se encontraría. Habría que guardar el nombre limpio
 				// (como hace RellenarObjeto3D con type).
-				data.objectiveGo = objectiveGo.name;
+				data.objectiveGo = objectiveGo.name.Replace("(Clone)", "").Trim();
 				return data;
 			}
 
@@ -565,10 +582,27 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		GameObject[] todos = FindObjectsByType<GameObject>(FindObjectsInactive.Include);
 		foreach (GameObject obj in todos)
 		{
-			if (obj.name.Contains("Clone"))
+			if (obj.name.Contains("(Clone)"))
+			{
+				// Se desactiva pq el programa de pedestal lo necesita asi para que no de error
+				obj.SetActive(false);
 				Destroy(obj);
+			}
 		}
 	}
+
+	/// <summary>
+	/// Este codigo es para el boton, que se usa para limpiar la escena entera
+	/// En este caso se necesita tanto borrar la escena como guardar la escena desp
+	/// por tanto se debe guardar desp de borrar
+	/// </summary>
+	public static async void CleanSceneButtonEditor()
+	{
+		CleanScene();
+		await Awaitable.NextFrameAsync();
+    	SaveScene();
+	}
+
 
 	#endregion
 }

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4837343389722804487}
   - component: {fileID: 6902106974220614597}
+  - component: {fileID: 898737165074574428}
   m_Layer: 0
   m_Name: tennis_ball
   m_TagString: Untagged
@@ -54,6 +55,19 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.058538
   m_Center: {x: 0, y: 0.054348487, z: 0}
+--- !u!114 &898737165074574428
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2553992943620730451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f90b0f941f5d842ac949b7f90ad435, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsVariable
+  value: 1
 --- !u!1 &3352177651214961893
 GameObject:
   m_ObjectHideFlags: 0
@@ -142,4 +156,5 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
