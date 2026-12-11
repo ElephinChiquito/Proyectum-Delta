@@ -56,6 +56,8 @@ public class TestActivity : MonoBehaviour
 
 	// true mientras se muestra el resultado; bloquea pulsaciones extra
 	private bool esperando = false;
+	// Confetti
+	[SerializeField] public ParticleSystem confetti;
 
 	#endregion
 
@@ -209,6 +211,11 @@ public class TestActivity : MonoBehaviour
 
 		// Carga en pantalla la pregunta (nueva o la misma) y limpia colores
 		SetPregunta(progress);
+		// Celebrar responder todas
+		if(progress == 0)
+		{
+			confetti.Play();
+		}
 
 		Colorear(-1);
 		esperando = false;

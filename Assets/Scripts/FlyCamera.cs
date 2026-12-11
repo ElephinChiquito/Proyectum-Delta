@@ -53,7 +53,7 @@ public class FlyCamera : MonoBehaviour
 	// ---------- Sistema de agarre (modo alumno, "Proyectum Phi") ----------
 	private Rigidbody grabbedObject = null;
 	public const float grabDistance = 3f;
-	public const float grabStrength = 300f;
+	public const float grabStrength = 150f;
 	public const float maxGrabDistance = 5f;
 	private Vector3 holdOffset;
 
@@ -720,6 +720,8 @@ public class FlyCamera : MonoBehaviour
 
 				grabbedObject.useGravity = false;
 				grabbedObject.linearDamping = 10f; // estabilidad
+				grabbedObject.angularDamping = 3f; // estabilidad
+					
 			}
 		}
 	}
@@ -744,8 +746,9 @@ public class FlyCamera : MonoBehaviour
 	{
 		if (grabbedObject == null) return;
 
+		grabbedObject.linearDamping = 0.2f;
+		
 		grabbedObject.useGravity = true;
-		grabbedObject.linearDamping = 0.05f;
 		grabbedObject = null;
 	}
 

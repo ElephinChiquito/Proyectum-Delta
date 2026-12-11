@@ -299,25 +299,33 @@ public class GeneradorDeEscena3D : MonoBehaviour
 		{
 			physicsVar.SetValue(objeto.physics);
 
+			// Si estas en modo editor que sea falso
 			bool enablePhysics = !VariablesLoader.Data.freeCamera && physicsVar.GetValue();
 
 			Rigidbody rb = go.GetComponentInChildren<Rigidbody>();
 
-			if (rb == null && enablePhysics)
+			if (rb == null)
 			{
 				rb = go.AddComponent<Rigidbody>();
 			}
 
 			if (rb != null)
 			{
+				rb.linearDamping = 0.2f;
+				rb.angularDamping = 1.0f;
+
 				rb.useGravity = enablePhysics;
-				rb.isKinematic = !enablePhysics;
+				rb.isKinematic = !enablePhysics; // Kinematic hace que sea como si no hubiera fisicas
+
+				rb.collisionDetectionMode =
+					CollisionDetectionMode.ContinuousSpeculative;
 			}
 		}
 
 		// ---- Transform final ----
 		go.transform.position = objeto.position.ToVector3();
-		go.transform.localScale = new Vector3(objeto.scale, objeto.scale, objeto.scale);
+		go.transform.localScale = new Vector3(
+			objeto.scale, objeto.scale, objeto.scale);
 		go.transform.rotation = objeto.Rotation;
 	}
 
