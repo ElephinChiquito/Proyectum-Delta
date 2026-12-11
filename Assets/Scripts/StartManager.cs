@@ -49,6 +49,7 @@ public class StartManager : MonoBehaviour
 
     void Start()
     {
+		GeneradorDeEscena3D.escenaInicialCargada = false;
         // ---- Estado inicial de las pantallas ----
         // La cámara se desactiva mientras se cargan los datos permanentes: FlyCamera.Update usa
         // VariablesLoader.Data, que hasta LoadOrCreate es null. Se reactiva justo después.

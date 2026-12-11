@@ -57,6 +57,8 @@ public class PedestalActivity : MonoBehaviour
 		return objectiveGo;
 	}
 
+	public string getObjectiveName(){ return objectiveName; }
+
 	/// <summary>
 	/// Convierte la copia recibida en la sombra del pedestal: la renombra, le quita físicas y scripts,
 	/// le pone el material transparente, la coloca en el snapPoint y la deja oculta.

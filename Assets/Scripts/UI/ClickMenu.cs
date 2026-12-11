@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +25,10 @@ public class ClickMenu : MonoBehaviour
 	[SerializeField] TextMeshProUGUI holdModeButton;
 	[SerializeField] Toggle toggle;
 	[SerializeField] GameObject physicsToggle;
-	[SerializeField] GameObject PedestalActivityInfo;
+	[SerializeField] TextMeshProUGUI PedestalText;
+	[SerializeField] TextMeshProUGUI TestText;
+	[SerializeField] GameObject TestInfo;
+	[SerializeField] GameObject PedestalInfo;
 
 	// ---------- Estado ----------
 	/// <summary>Objeto seleccionado (la raíz del objeto clicado).</summary>
@@ -74,6 +79,11 @@ public class ClickMenu : MonoBehaviour
 	public void SelectGO(GameObject go)
 	{
 		this.go = go;
+
+		// Apagar infos
+		ShowNPCDialog(false);
+		TestInfo.SetActive(false);
+		PedestalInfo.SetActive(false);
 
 		// Estado del toggle de físicas (solo los objetos con PhysicsVariable lo tienen)
 		pv = go.GetComponent<PhysicsVariable>();
@@ -129,13 +139,23 @@ public class ClickMenu : MonoBehaviour
 			TestActivity testActivity = go.GetComponentInChildren<TestActivity>();
 			if(testActivity != null)
 			{
+				TestInfo.SetActive(true);
 				// Codigo para si es actividad test
+				TestText.SetText($"Test Questions:");
+				List<String> questions = testActivity.GetQuestionsList();
+
+				foreach(string s in questions)
+				{
+					TestText.SetText(TestText.text + $"\n {s}");
+				}
 			}
 
 			PedestalActivity pedestalActivity = go.GetComponentInChildren<PedestalActivity>();
 			if(pedestalActivity != null)
 			{
 				// Codigo para si es actividad pedestal
+				PedestalInfo.SetActive(true);
+				PedestalText.SetText($"Object Selected:\n  {pedestalActivity.getObjectiveName().Replace("(Clone)", "").Trim()}");
 			}
 
 		}

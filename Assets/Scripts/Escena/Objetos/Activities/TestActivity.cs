@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -239,6 +240,21 @@ public class TestActivity : MonoBehaviour
 			else
 				imagen.color = Color.grey;
 		}
+	}
+
+	public List<String> GetQuestionsList()
+	{
+		List<string> resultado = new List<string>();
+
+		foreach (Pregunta p in PreguntasParaGuardar())
+		{
+			string pregunta = p.getQuestion();
+			string respuesta = p.getOptions()[p.getcorrectAnswer()];
+
+			resultado.Add(pregunta + ": " + respuesta);
+		}
+
+		return resultado;
 	}
 
 	#endregion

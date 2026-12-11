@@ -125,6 +125,7 @@ public class FlyCamera : MonoBehaviour
 	public void UnlockAllForCanvas()
 	{
 		Unlock(); // 237 160
+		if (clickMenuCanvas.gameObject.activeInHierarchy) {	clickMenu.Unlock();	}
 		canvas.gameObject.SetActive(false);
 		canvasAuxGO.SetActive(false);
 		confirmationPopUp.SetActive(false);

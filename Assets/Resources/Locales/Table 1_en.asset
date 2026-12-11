@@ -156,6 +156,14 @@ MonoBehaviour:
     m_Localized: This button erases the while scene to redo it be careful no takesy backsy.
     m_Metadata:
       m_Items: []
+  - m_Id: 159661633336647680
+    m_Localized: Pedestal Activity Object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159666830884610048
+    m_Localized: Test Activity Questions
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
