@@ -184,7 +184,7 @@ public class FlyCamera : MonoBehaviour
 		for (int i = 0; i < tutorialCanvas.transform.childCount; i++)
 		{
 			RectTransform childGOTransform = tutorialCanvas.transform.GetChild(i).GetComponent<RectTransform>();
-			childGOTransform.anchoredPosition = new Vector2(72, 16);
+			childGOTransform.anchoredPosition = new Vector2(x, y);
 		}
 	}
 
