@@ -6,10 +6,15 @@ using Dummiesman;
 using System.Linq;
 using GLTFast;
 using TMPro;
+using UnityEngine.Rendering;
+
+// En un futuro me gustaria juntar esto con los objetos prefabs
+// Porque esto ya hace 
 
 /// <summary>
 /// Carga los modelos 3D personalizados de la carpeta externa del usuario (.obj + .mtl, .glb y .gltf)
 /// y los guarda como prefabs desactivados en una caché (prefabCache).
+/// Genera las fotos de todos los objetos para el creador de objetos 3D
 /// GeneradorDeEscena3D los instancia a partir de esa caché; ChatSample usa sus nombres para el prompt de la IA.
 /// <para/>
 /// Cada modelo se procesa así: ResizeObjects (tamaño entre 1 y 2.5) -> CenterObjects (centrado en X/Z y apoyado
@@ -35,6 +40,20 @@ public class CustomObjectsLoader : MonoBehaviour
     public static Slider loadingBar;
     /// <summary>Texto de progreso de la pantalla de carga (lo asigna StartManager).</summary>
     public static TextMeshProUGUI loadingText;
+	/// <summary>
+	/// Imagenes para el creador de objetos
+	/// </summary>
+	public static Dictionary<string, Texture2D> dicObjetoImagenes = new Dictionary<string, Texture2D>();
+
+	private static Camera camFotos;
+	private static Transform posicionFoto;
+
+	public static void ConfigurePhoto(Camera cam, Transform pos)
+	{
+		camFotos = cam;
+		posicionFoto = pos;
+	}
+
 
     #endregion
 
@@ -58,6 +77,14 @@ public class CustomObjectsLoader : MonoBehaviour
     public static System.Collections.IEnumerator LoadAllCustomObjectsCoroutine()
     {
         prefabCache.Clear();
+
+		// Borrar fotos al cambiar de escena
+		foreach (Texture2D foto in dicObjetoImagenes.Values)
+		{
+			Destroy(foto);
+		}
+		dicObjetoImagenes.Clear();
+
         isLoadingComplete = false;
 
         DirectoryName = VariablesLoader.Data.folderPath;
@@ -139,6 +166,12 @@ public class CustomObjectsLoader : MonoBehaviour
                 tempObject.SetActive(false);
                 prefabCache.Add(tempObject);
 
+				if (VariablesLoader.Data.freeCamera)
+				{
+					Texture2D foto = TakePhotoTexture2D(Instantiate(tempObject));
+					dicObjetoImagenes.Add(tempObject.name, foto);
+				}
+
                 current++;
                 if (loadingBar != null)
                 {
@@ -155,8 +188,9 @@ public class CustomObjectsLoader : MonoBehaviour
             {
                 Debug.Log($"Carpeta sin modelos detectada: {folder}");
             }
-            // NOTA: este bucle no tiene ningún "yield return", así que si hay muchos .obj la pantalla
-            // se congela hasta que terminan todos (la barra de carga no se llega a repintar).
+
+            
+			yield return null; // opcional, permite que Unity actualice la UI/frame
         }
 
         Debug.Log("Carga completa de modelos OBJ");
@@ -209,6 +243,7 @@ public class CustomObjectsLoader : MonoBehaviour
                 while (!loadTask.IsCompleted)
                     yield return null;
 
+				
                 if (loadTask.Result)
                 {
                     GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(glbGltf));
@@ -221,6 +256,12 @@ public class CustomObjectsLoader : MonoBehaviour
                     AddCollider(tempObject);
                     tempObject.SetActive(false);
                     prefabCache.Add(tempObject);
+
+					if (VariablesLoader.Data.freeCamera)
+					{
+						Texture2D foto = TakePhotoTexture2D(Instantiate(tempObject));
+						dicObjetoImagenes.Add(tempObject.name, foto);
+					}
 
                     Debug.Log("Modelo cargado y almacenado en caché: " + glbGltf);
 
@@ -259,6 +300,7 @@ public class CustomObjectsLoader : MonoBehaviour
             while (!loadTask.IsCompleted)
                 yield return null;
 
+			
             if (loadTask.Result)
             {
                 GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(glbExt));
@@ -271,6 +313,13 @@ public class CustomObjectsLoader : MonoBehaviour
                 AddCollider(tempObject);
                 tempObject.SetActive(false);
                 prefabCache.Add(tempObject);
+
+				// Foto
+				if (VariablesLoader.Data.freeCamera)
+				{
+					Texture2D foto = TakePhotoTexture2D(Instantiate(tempObject));
+					dicObjetoImagenes.Add(tempObject.name, foto);
+				}
 
                 Debug.Log("Modelo cargado y almacenado en caché: " + glbExt);
 
@@ -307,6 +356,8 @@ public class CustomObjectsLoader : MonoBehaviour
             while (!loadTask.IsCompleted)
                 yield return null;
 
+			Debug.Log("Importacion terminada: " + gltfExt);
+
             if (loadTask.Result)
             {
                 GameObject tempObject = new GameObject(Path.GetFileNameWithoutExtension(gltfExt));
@@ -314,11 +365,20 @@ public class CustomObjectsLoader : MonoBehaviour
                 while (!instTask.IsCompleted)
                     yield return null;
 
-                ResizeObjects(tempObject);
-                tempObject = CenterObjects(tempObject);
-                AddCollider(tempObject);
+				ResizeObjects(tempObject);
+
+				tempObject = CenterObjects(tempObject);
+
+				AddCollider(tempObject);
                 tempObject.SetActive(false);
                 prefabCache.Add(tempObject);
+
+				// Foto
+				if (VariablesLoader.Data.freeCamera)
+				{
+					Texture2D foto = TakePhotoTexture2D(Instantiate(tempObject));
+					dicObjetoImagenes.Add(tempObject.name, foto);
+				}
 
                 Debug.Log("Modelo cargado y almacenado en caché: " + gltfExt);
 
@@ -347,12 +407,32 @@ public class CustomObjectsLoader : MonoBehaviour
             if (loadingText != null)
                 loadingText.text = "Carga completada";
         }
-        // NOTA: esta línea está fuera del "if (loadingBar != null)": si loadingBar fuese null, lanzaría
-        // NullReferenceException. Además desactiva el objeto RAÍZ del Slider, o sea, todo su Canvas.
-        loadingBar.transform.root.gameObject.SetActive(false); // ocultar al terminar
+		if (VariablesLoader.Data.freeCamera)
+			yield return GenerateInternalPhotos();
 
         isLoadingComplete = true;
     }
+
+	/// <summary>
+	/// Esto es solo para las imagenes de los objetos prefab no custom
+	/// </summary>
+	/// <returns></returns>
+	private static System.Collections.IEnumerator GenerateInternalPhotos()
+	{
+
+		GameObject[] objetos = Resources.LoadAll<GameObject>("Objetos3D");
+		foreach(GameObject prefab in objetos)
+		{
+			if (dicObjetoImagenes.ContainsKey(prefab.name))
+            	continue;
+
+			Texture2D foto = TakePhotoTexture2D(Instantiate(prefab));
+
+			dicObjetoImagenes.Add(prefab.name, foto);
+
+			yield return null;
+		}
+	}
 
     #endregion
 
@@ -488,4 +568,44 @@ public class CustomObjectsLoader : MonoBehaviour
     }
 
     #endregion
+
+	#region Captura de fotos 2D
+
+	private static Texture2D TakePhotoTexture2D(GameObject go)
+	{
+		go.transform.SetPositionAndRotation(posicionFoto.position, posicionFoto.rotation);
+		Debug.Log(go.name + " - Activando modelo");
+		go.SetActive(true);
+
+		RenderTexture rt = camFotos.targetTexture;
+
+		var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest();
+		request.destination = rt;
+
+		Debug.Log(go.name + " - Renderizando");
+		UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camFotos, request);
+		Debug.Log(go.name + " - Renderizado terminado");
+
+		// Copiar la foto
+		RenderTexture anterior = RenderTexture.active;
+		RenderTexture.active = rt;
+
+		Texture2D foto = new Texture2D
+			(rt.width, rt.height, TextureFormat.RGBA32, false);
+
+		Debug.Log(go.name + " - Copiando pixeles");
+		foto.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+		foto.Apply();
+		Debug.Log(go.name + " - Fotografia terminada");
+
+		RenderTexture.active = anterior;
+
+		// Fin
+		go.SetActive(false);
+		Destroy(go);
+
+		return foto;
+	}
+
+	#endregion
 }

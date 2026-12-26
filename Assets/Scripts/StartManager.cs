@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,6 +40,11 @@ public class StartManager : MonoBehaviour
     [SerializeField] public GameObject AuxiliaryMenu;
     [SerializeField] public GameObject ClickMenu;
     [SerializeField] public GameObject RoomList;
+	[SerializeField] private Camera camFotos;
+	[SerializeField] private Transform posicionFoto;
+	[SerializeField] private CrearObjetosGrid crearObjetosGrid;
+	[SerializeField] private GameObject sitioDeFotografias;
+	
 
     #endregion
 
@@ -69,6 +75,15 @@ public class StartManager : MonoBehaviour
         cam.transform.root.gameObject.SetActive(true);
 
         // ---- Paso 2: carpeta de objetos ----
+		if (!Directory.Exists(VariablesLoader.Data.folderPath))
+		{
+			Debug.LogWarning("La carpeta de objetos ya no existe");
+
+			VariablesLoader.Data.folderPicked = false;
+			VariablesLoader.Data.folderPath = Application.persistentDataPath;
+			VariablesLoader.Save();
+		}
+		
         buttonPressedFolderPick = VariablesLoader.Data.folderPicked;
         if (!buttonPressedFolderPick)
             StartCoroutine(DoTutorial());   // primera vez: esperar a que pulse el botón
@@ -145,6 +160,13 @@ public class StartManager : MonoBehaviour
         // y lento. Mejor referencias [SerializeField] a la barra y al texto.
         CustomObjectsLoader.loadingBar = GameObject.Find("LoadingBar").GetComponent<Slider>();
         CustomObjectsLoader.loadingText = GameObject.Find("LoadingText").GetComponent<TextMeshProUGUI>();
+
+		if (VariablesLoader.Data.freeCamera)
+		{
+			sitioDeFotografias.SetActive(true);
+			CustomObjectsLoader.ConfigurePhoto(camFotos, posicionFoto);
+		}
+
         yield return StartCoroutine(CustomObjectsLoader.LoadAllCustomObjectsCoroutine());
 
         // Esperamos explícitamente a que isLoadingComplete se active.
@@ -153,11 +175,19 @@ public class StartManager : MonoBehaviour
             yield return null;
         Debug.Log("Carga completa confirmada. Iniciando sistemas dependientes..." + string.Join(", ", CustomObjectsLoader.prefabCache));
 
+		if (VariablesLoader.Data.freeCamera)
+		{
+			crearObjetosGrid.Initialize();
+			// Ocultar el sitio de fotografias
+			sitioDeFotografias.SetActive(false);
+		}
+
         // Generador: listas de nombres y sala inicial
         yield return StartCoroutine(generador.EsperarCargaYUsar());
 
         // Prompt y lista de objetos para la IA
         chatSample.StartChatSample();
+		LoadingScreen.SetActive(false);
     }
 
     #endregion
