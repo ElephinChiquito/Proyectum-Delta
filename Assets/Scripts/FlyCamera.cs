@@ -57,6 +57,9 @@ public class FlyCamera : MonoBehaviour
 	public const float maxGrabDistance = 5f;
 	private Vector3 holdOffset;
 
+	// ---------- Vars bools ----------
+	private bool inputFieldSelectedNPC = false;
+
 	#endregion
 
 	#region Inicio
@@ -152,6 +155,7 @@ public class FlyCamera : MonoBehaviour
 	{
 		Lock();
 		clickMenuCanvas.gameObject.SetActive(true);
+		SetInputFieldSelectedNPC(false);
 
 		// Tutorial
 		if (tutorialCanvas.activeInHierarchy) { MoveTutorialCanvas(-234.7f, -155.8f); }
@@ -247,7 +251,7 @@ public class FlyCamera : MonoBehaviour
 			// Atajos de teclado del ClickMenu (solo si está abierto)
 			// NOTA: los dos bloques (mantener / no mantener) son idénticos salvo GetKey vs GetKeyDown.
 			// Se puede evitar la duplicación eligiendo la función una vez (por ejemplo, un Func<KeyCode,bool>).
-			if (clickMenu.gameObject.activeInHierarchy)
+			if (clickMenu.gameObject.activeInHierarchy && !inputFieldSelectedNPC)
 			{
 				if (clickMenu.holdMovementMode)
 				{
@@ -763,4 +767,6 @@ public class FlyCamera : MonoBehaviour
 		Cursor.lockState = CursorLockMode.None;
 		Cursor.visible = true;
 	}
+
+	public void SetInputFieldSelectedNPC(bool x){ inputFieldSelectedNPC = x; }
 }

@@ -18,7 +18,7 @@ public class ClickMenu : MonoBehaviour
 	// ---------- Referencias (Inspector) ----------
 	[SerializeField] FlyCamera flyCamera;
 	[SerializeField] GameObject NPCDialogBox;
-	[SerializeField] TextMeshProUGUI NPCText;
+	[SerializeField] TMP_InputField NPCText;
 	[SerializeField] TextMeshProUGUI title;
 	[SerializeField] Camera cam;
 	[SerializeField] TextMeshProUGUI movementModeButton;
@@ -354,11 +354,31 @@ public class ClickMenu : MonoBehaviour
 	/// <summary>Muestra u oculta el cuadro con el diálogo del NPC.</summary>
 	public void ShowNPCDialog(bool x) { NPCDialogBox.SetActive(x); }
 
+	/// Cambiar el texto de un npc a mano
+	public void SetNPCDialog(string IFText)
+	{
+		if(go != null)
+		{
+			NpcDialog npc = go.GetComponent<NpcDialog>();
+			if(npc != null)
+			{
+				IFText = IFText.TrimEnd();
+
+				if (IFText.Length > 0 && !IFText.EndsWith("."))
+				{
+					IFText += ".";
+				}
+
+				npc.SetDialogo(IFText);
+			}
+		}
+	}
+
 	/// <summary>Muestra u oculta el toggle de físicas.</summary>
 	public void ShowPhysicsToggle(bool x) { physicsToggle.SetActive(x); }
 
 	/// <summary>Escribe el texto del diálogo del NPC en el cuadro.</summary>
-	public void SetNPCDialogBox(string x) { NPCText.text = x; }
+	public void SetNPCDialogBox(string x) { NPCText.SetTextWithoutNotify(x); }
 
 	#endregion
 

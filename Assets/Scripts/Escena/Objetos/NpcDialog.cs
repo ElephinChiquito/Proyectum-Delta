@@ -130,5 +130,11 @@ public class NpcDialog : MonoBehaviour
 			segmentos = new string[] { textoDialogo }; // si no hay puntos
 	}
 
+	public void SetDialogo(string nuevoDialogo)
+	{
+		textoDialogo = nuevoDialogo;
+		step = 0;
+	}
+
 	#endregion
 }
