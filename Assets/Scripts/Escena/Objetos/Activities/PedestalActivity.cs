@@ -86,7 +86,7 @@ public class PedestalActivity : MonoBehaviour
 
 		// Colocar en el punto de encaje y ocultar hasta que haga falta
 		shadowGo.transform.SetPositionAndRotation(snapPoint.position, snapPoint.rotation);
-		shadowGo.SetActive(false);
+		shadowGo.SetActive(VariablesLoader.Data.freeCamera);
 	}
 
 	/// <summary>Devuelve la sombra.</summary>
@@ -109,7 +109,6 @@ public class PedestalActivity : MonoBehaviour
 	// Conviene comprobar ambos antes de usarlos.
 	void OnTriggerEnter(Collider other)
 	{
-		Debug.Log($"=================={activityCompleted}");
 		// Solo en modo alumno
 		if (VariablesLoader.Data.freeCamera)
 		{
@@ -117,11 +116,10 @@ public class PedestalActivity : MonoBehaviour
 			TurnShadowGo(true);
 			return;
 		}
-		Debug.Log("Detected collider");
+		Debug.Log($"Detected collider {activityCompleted}");
 		// Se compara el nombre del objeto raíz (con "(Clone)" incluido) con el del objetivo
 		if (other.transform.root.name == objectiveName)
 		{
-			TurnShadowGo(true);
 
 			if (!activityCompleted)
 			{
@@ -146,17 +144,24 @@ public class PedestalActivity : MonoBehaviour
 				);
 
 				// Ocultar la sombra
-				TurnShadowGo(false);
 
 				// Reproducir el confeti
 				confetti.Play();
 			}
 			
 		}
+		else
+		{
+			TurnShadowGo(true);
+		}
 	}
+
 	void OnTriggerExit(Collider other)
 	{
-		TurnShadowGo(false);
+		if (!VariablesLoader.Data.freeCamera)
+		{
+			TurnShadowGo(false);
+		}
 	}
 
 	#endregion
