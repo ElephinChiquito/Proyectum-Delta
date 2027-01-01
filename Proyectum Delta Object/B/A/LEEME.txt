@@ -1,0 +1,29 @@
+MODELOS 3D DIDÁCTICOS DE ANATOMÍA PULMONAR
+==========================================
+
+Formato: glTF 2.0 binario (.glb), materiales PBR y geometría incluidos.
+No se necesitan texturas externas. Modelos estáticos, sin animación ni colisionadores.
+El eje vertical es Y en GLB y el origen general está en la base de cada modelo.
+Escala docente: alturas entre 0,90 y 1,00 unidades; los alvéolos están muy ampliados.
+
+Archivos:
+01_Pulmones_anatomicos.glb      Ambos pulmones, cinco lóbulos, tráquea y bronquios principales.
+02_Pulmon_derecho.glb           Pulmón derecho con tres lóbulos.
+03_Pulmon_izquierdo.glb         Pulmón izquierdo, dos lóbulos y escotadura cardíaca.
+04_Lobulos_pulmonares.glb       Cinco lóbulos con materiales de colores diferenciados y nodos separados.
+05_Arbol_traqueobronquial.glb   Tráquea, bronquios principales, lobares y ramas esquemáticas.
+06_Alveolos_y_capilares.glb     Bronquiolo, conductos, grupos de alvéolos y vasos. Azul y rojo representan sangre menos y más oxigenada; no su color real.
+
+En Unity / Proyectum:
+- Importar con el importador GLB/glTF disponible en el proyecto.
+- Colocar en la escena y ajustar la escala según el espacio docente.
+- Si se desea un prefab interactivo: añadir Collider; añadir Rigidbody solo cuando corresponda a la actividad.
+- Los lóbulos conservan nodos separados, pero comparten el origen general del conjunto.
+
+Referencias de los conceptos anatómicos:
+OpenStax. Anatomy and Physiology 2e. Sección 22.2, The Lungs.
+https://openstax.org/books/anatomy-and-physiology-2e/pages/22-2-the-lungs
+OpenStax. Medical-Surgical Nursing. Sección 11.1, Concepts of Oxygenation and Perfusion.
+https://openstax.org/books/medical-surgical-nursing/pages/11-1-concepts-of-oxygenation-and-perfusion
+
+Modelado original y esquemático, no derivado de imágenes clínicas. No es un modelo de segmentación anatómica de alta precisión, ni reproduce las dimensiones relativas reales de los alvéolos. La ramificación distal y la microvasculatura están simplificadas. Destinado a educación, no a planificación clínica.
